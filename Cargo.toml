@@ -1,0 +1,50 @@
+[package]
+name = "fs-os-linux"
+description = "FreeSynergy OS object for Linux (and Android): the POSIX defaults behind the shared traits of fs-kernel-os (module `link`: the Unix socket as a Way, instances over /proc and pidfd); the identity readers (SO_PEERCRED) stay in fs-kernel-os::link"
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.97.1"
+repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
+publish = ["freesynergy"]
+
+[features]
+# The Unix socket way (module `link`) and everything it needs from the system and the runtime. ADDITIVE: the other modules of this crate build
+# and pass their tests with and without it. Nothing is on by default: a consumer names what it takes.
+link = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-trusted-path", "dep:futures", "dep:rustix", "dep:tokio"]
+# Starting and stopping the person's programs, the process list (`Processes`). ADDITIVE, off by default.
+processes = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
+# The Places of Linux: the anchors of the family as data. ADDITIVE, off by default.
+places = ["processes"]
+# The package sources of the system, read-only (`repo_sources`: the dnf repo files). ADDITIVE, off by default.
+sources = ["dep:fs-kernel-os", "dep:rustix"]
+# Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
+fake = []
+
+# This crate is empty on a system that is not Linux or Android (the Windows way is the crate `fs-os-windows`).
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+# The OS root: Way, Listener, Link, the address, the callers (read by its own reader on the socket, sealed in its module `link`).
+fs-kernel-os = { version = "0.10.0", registry = "freesynergy", optional = true }
+# `ProviderName`: the program a socket is named for.
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy", optional = true }
+# `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
+fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy", optional = true }
+futures = { version = "0.3", optional = true }
+rustix = { version = "1", features = ["process", "net", "param", "event", "pipe", "time", "fs"], optional = true }
+tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros", "time"], optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[[test]]
+name = "link"
+required-features = ["link"]
+
+[[test]]
+name = "instances"
+required-features = ["link"]
+
+[[test]]
+name = "repo_sources"
+required-features = ["sources", "fake"]

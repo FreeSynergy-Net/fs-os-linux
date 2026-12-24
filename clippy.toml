@@ -1,0 +1,2 @@
+# Proper names used in docs; without this clippy::pedantic wants backticks around them.
+doc-valid-idents = ["..", "FreeSynergy", "WebGPU"]

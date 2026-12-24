@@ -1,0 +1,28 @@
+# Copy to <library repo>/.github/workflows/release.yml (pure library: no binaries, no packages, no signature).
+# Every tag vX.Y.Z creates a GitHub Pre-release whose notes are the section `## X.Y.Z` (or `## <name> X.Y.Z`) of CHANGELOG.md.
+# The run fails (before anything is created) unless tag = Cargo workspace version = non-empty CHANGELOG section.
+# Pin to a full commit SHA of a reviewed state of fs-release (NOT @main); the SHA must contain library mode (bundle 0.0.8 or later).
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    # the called workflow can only have the rights its caller grants; the callee's jobs ask id-token, attestations and packages too; a caller that grants less dies with startup_failure and burns the tag
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+      packages: write
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@2a44623a0673ffd9a1116c0ff87ca6cba4379f35
+    with:
+      kind: library                  # library mode must be asked for; an empty `binaries` without it is an error (no silent release without packages)
+      # binaries stays EMPTY
+      name: fs-os-linux            # release title "<name> <tag>" (default - repository name)
+      # working-directory: "."
+      # dry-run: false

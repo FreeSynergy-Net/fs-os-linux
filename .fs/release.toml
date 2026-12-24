@@ -1,0 +1,2 @@
+# What a landing of this repo asks (read from the commit by `fs-release-chain`): these workflows have a green run at the head.
+required = ["check", "windows"]
