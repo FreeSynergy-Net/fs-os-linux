@@ -64,7 +64,7 @@ impl Places for LinuxPlaces {
 
     fn person(&self, person: &SessionPerson) -> Result<PersonAnchors, PlaceRefusal> {
         // Only the person this process runs as has anchors here: another person's folders are not ours to name.
-        let me = crate::processes::session_person().map_err(|_| PlaceRefusal::Unreadable)?;
+        let me = crate::session::session_person().map_err(|_| PlaceRefusal::Unreadable)?;
         if me.as_str() != person.as_str() {
             return Err(PlaceRefusal::Unreadable);
         }
@@ -126,7 +126,7 @@ mod tests {
         let places = LinuxPlaces::new();
         let nobody = SessionPerson::parse("somebody-else-entirely").expect("a name");
         assert!(places.person(&nobody).is_err());
-        if let Ok(me) = crate::processes::session_person() {
+        if let Ok(me) = crate::session::session_person() {
             let anchors = places.person(&me).expect("my own anchors");
             assert!(anchors.data.path().is_absolute());
             assert!(anchors.runtime.path().starts_with("/run/user"));

@@ -18,6 +18,9 @@ mod identity;
 #[cfg(feature = "processes")]
 pub mod processes;
 
+#[cfg(any(feature = "processes", feature = "places"))]
+pub mod session;
+
 #[cfg(feature = "places")]
 pub mod places;
 

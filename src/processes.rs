@@ -14,64 +14,16 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 
+use crate::session::is_this_person;
 use fs_kernel_os::{
     Ended, LogFile, OsRefusal, PackageFiles, ProcessHandle, ProcessId, Processes, ProgramOrigin,
     Running, START_ENV, SessionPerson, Started, TrustedProgram,
 };
-use fs_kernel_types::contract_name::CheckedName as _;
 use rustix::process::{Pid, PidfdFlags, Signal};
 
 /// Pattern: Strategy - the processes of a Linux system, for the user this process runs as.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LinuxProcesses;
-
-/// The name of user `uid` in the text of a passwd file (`name:x:uid:gid:...`); the first entry wins, as in the system.
-fn passwd_name(passwd: &str, uid: u32) -> Option<String> {
-    let want = uid.to_string();
-    passwd.lines().find_map(|line| {
-        let mut f = line.split(':');
-        let name = f.next()?;
-        (f.nth(1)? == want && !name.is_empty() && !name.starts_with('#')).then(|| name.to_owned())
-    })
-}
-
-/// The person this process runs as: the account name of the effective user id in the user database (never `$HOME` or `$USER`).
-///
-/// # Errors
-/// This process is root (nobody starts a program as root), or the user database cannot say.
-pub fn session_person() -> Result<SessionPerson, OsRefusal> {
-    let uid = rustix::process::geteuid();
-    if uid.is_root() {
-        return Err(OsRefusal::forbidden(
-            "a program never starts as root; this process is root",
-        ));
-    }
-    let passwd = fs::read_to_string("/etc/passwd")
-        .map_err(|_| OsRefusal::cannot_prove("the account list cannot be read"))?;
-    let name = passwd_name(&passwd, uid.as_raw())
-        .ok_or_else(|| OsRefusal::cannot_prove("this user has no account entry"))?;
-    SessionPerson::parse(&name)
-        .map_err(|_| OsRefusal::cannot_prove("the account name is not a plain name"))
-}
-
-/// Whether `person` is the user this process runs as, and not root. Anything else is refused: nobody starts a program as another person.
-fn is_this_person(person: &SessionPerson) -> Result<(), OsRefusal> {
-    let uid = rustix::process::geteuid();
-    if uid.is_root() {
-        return Err(OsRefusal::forbidden(
-            "a program never starts as root; this process is root",
-        ));
-    }
-    let passwd = fs::read_to_string("/etc/passwd")
-        .map_err(|_| OsRefusal::cannot_prove("the account list cannot be read"))?;
-    match passwd_name(&passwd, uid.as_raw()) {
-        Some(name) if name == person.as_str() => Ok(()),
-        Some(_) => Err(OsRefusal::forbidden(
-            "a program starts only as the person this process runs as",
-        )),
-        None => Err(OsRefusal::cannot_prove("this user has no account entry")),
-    }
-}
 
 fn check_start(program: &TrustedProgram, person: &SessionPerson) -> Result<(), OsRefusal> {
     if program.origin() != ProgramOrigin::Ours {
@@ -327,41 +279,4 @@ impl Processes for LinuxProcesses {
 }
 
 #[cfg(test)]
-mod binary_tests {
-    use super::matches_files;
-
-    use std::os::unix::ffi::OsStringExt as _;
-
-    #[test]
-    fn a_process_on_the_old_file_of_an_updated_package_still_counts() {
-        let files = vec![std::path::PathBuf::from("/usr/bin/x")];
-        assert!(matches_files(std::path::Path::new("/usr/bin/x"), &files));
-        assert!(
-            matches_files(std::path::Path::new("/usr/bin/x (deleted)"), &files),
-            "the old file of an update"
-        );
-        assert!(!matches_files(
-            std::path::Path::new("/usr/bin/y (deleted)"),
-            &files
-        ));
-        // a path that is not UTF-8 is compared as it is
-        let odd = std::path::PathBuf::from(std::ffi::OsString::from_vec(b"/usr/bin/\xff".to_vec()));
-        assert!(matches_files(&odd, std::slice::from_ref(&odd)));
-    }
-
-    use std::fs;
-    use std::io::Write as _;
-
-    use super::require_binary;
-
-    #[test]
-    fn a_binary_passes_and_a_script_or_an_empty_file_does_not() {
-        let elf = fs::File::open("/usr/bin/true").expect("a real binary");
-        assert!(require_binary(&elf).is_ok());
-        let mut script = tempfile::tempfile().expect("a file");
-        script.write_all(b"#!/bin/sh\necho hi\n").expect("write");
-        assert!(require_binary(&script).is_err(), "a #! script never starts");
-        let empty = tempfile::tempfile().expect("a file");
-        assert!(require_binary(&empty).is_err());
-    }
-}
+mod binary_tests;

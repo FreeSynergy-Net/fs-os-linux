@@ -15,7 +15,7 @@ link = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-trusted-path",
 # Starting and stopping the person's programs, the process list (`Processes`). ADDITIVE, off by default.
 processes = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The Places of Linux: the anchors of the family as data. ADDITIVE, off by default.
-places = ["processes"]
+places = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The package sources of the system, read-only (`repo_sources`: the dnf repo files). ADDITIVE, off by default.
 sources = ["dep:fs-kernel-os", "dep:rustix"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.

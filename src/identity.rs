@@ -1,6 +1,8 @@
 //! The file that was checked is the file that runs: the proof of a program keeps the device and the inode it read (advisor row M2); every
 //! executor of this crate (the starter, the elevation) compares them with the file it is about to run and refuses a proof without an
 //! identity.
+//!
+//! Pattern: Value Object (the identity of one file: device and inode, compared and never guessed).
 
 use std::fs;
 use std::os::unix::fs::MetadataExt as _;
