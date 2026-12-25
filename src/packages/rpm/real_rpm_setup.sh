@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Builds three test packages in a Fedora container, signs two with throwaway keys (RSA and EdDSA), installs them with the real rpm, and
 # leaves the fingerprints of the signers in /fp-rsa and /fp-eddsa. The container is thrown away by the test; nothing of the host is touched.
 export LC_ALL=C

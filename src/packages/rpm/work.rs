@@ -22,11 +22,33 @@ pub(crate) fn written(meta: &std::fs::Metadata) -> String {
     format!("{major:02x}:{minor:02x}:{}", meta.ino())
 }
 
+/// Whether the list of locks names this file. A filesystem with anonymous devices (btrfs subvolumes, overlay) lists the lock with
+/// the device `00:xx` that is NOT the device `stat` reports for the file, so the exact text never matches there and a held lock would
+/// read as idle (fail open). For such an entry the inode alone decides: it can only make the answer `Busy` too often (another
+/// anonymous filesystem with the same inode), never `Idle` while `rpm` holds the lock.
 #[cfg(unix)]
 fn held(locks: &str, file: &str) -> bool {
-    locks
-        .lines()
-        .any(|line| line.split_whitespace().any(|word| word == file))
+    let Some((device, inode)) = file.rsplit_once(':') else {
+        return false;
+    };
+    locks.lines().any(|line| {
+        line.split_whitespace().any(|word| {
+            word == file
+                || word.rsplit_once(':').is_some_and(|(listed, listed_inode)| {
+                    listed_inode == inode
+                        && listed != device
+                        && listed
+                            .split_once(':')
+                            .is_some_and(|(major, _)| major == "00")
+                })
+        })
+    })
+}
+
+/// For the tests of this module: the same question on text.
+#[cfg(all(unix, test))]
+pub(crate) fn held_for_tests(locks: &str, file: &str) -> bool {
+    held(locks, file)
 }
 
 impl Rpm {

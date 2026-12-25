@@ -106,3 +106,26 @@ fn a_lock_taken_on_this_machine_is_seen_in_the_real_list() {
     file.unlock().unwrap();
     assert_eq!(rpm.at_work(), PackageWork::Idle);
 }
+
+/// The listing of a filesystem with anonymous devices names the lock `00:xx:inode` while `stat` reports another device: the lock must
+/// still be seen (fail closed); a listed device that is not anonymous and differs, or another inode, is not the file.
+#[test]
+fn a_lock_on_an_anonymous_device_is_seen_by_its_inode() {
+    let file = "00:39:4242";
+    assert!(super::work::held_for_tests(
+        "FLOCK ADVISORY WRITE 7 00:26:4242 0 EOF",
+        file
+    ));
+    assert!(super::work::held_for_tests(
+        "FLOCK ADVISORY WRITE 7 00:39:4242 0 EOF",
+        file
+    ));
+    assert!(!super::work::held_for_tests(
+        "FLOCK ADVISORY WRITE 7 00:26:4243 0 EOF",
+        file
+    ));
+    assert!(!super::work::held_for_tests(
+        "FLOCK ADVISORY WRITE 7 fd:01:4242 0 EOF",
+        file
+    ));
+}
