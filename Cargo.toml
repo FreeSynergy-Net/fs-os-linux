@@ -30,13 +30,13 @@ fake = []
 # This crate is empty on a system that is not Linux or Android (the Windows way is the crate `fs-os-windows`).
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 # The OS root: Way, Listener, Link, the address, the callers (read by its own reader on the socket, sealed in its module `link`).
-fs-kernel-os = { version = "0.10.0", registry = "freesynergy", optional = true }
+fs-kernel-os = { version = "0.11.0", registry = "freesynergy", optional = true }
 # `ProviderName`: the program a socket is named for.
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy", optional = true }
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
 fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy", optional = true }
 # The proof a staged file carries (`Digest::of` measures it again before `rpm` reads it): the kind `rpm`.
-fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"], optional = true }
+fs-kernel-signing = { version = "0.9.1", registry = "freesynergy", features = ["measure"], optional = true }
 # The start of a system program as the person (`rpm`, `rpmkeys`, the questions to `dnf`) and the private file handed to `dnf`: the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", optional = true }
 futures = { version = "0.3", optional = true }
@@ -46,7 +46,7 @@ tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros",
 [dev-dependencies]
 tempfile = "3"
 # The conformance rows of the package system and the fake places (the kind `rpm`).
-fs-kernel-os = { version = "0.10.0", registry = "freesynergy", features = ["kit"] }
+fs-kernel-os = { version = "0.11.0", registry = "freesynergy", features = ["kit"] }
 # `Verified::by` wants a Keyed verifier (the staged files of the tests of the kind `rpm`).
 fs-kernel-registry = { version = "0.8.7", registry = "freesynergy" }
 # The pretended commander of the tests of the kind `rpm`.

@@ -2,6 +2,10 @@
 
 Version = tag (`v<x.y.z>`).
 
+## Unreleased
+
+- Changed (AI-written, Claude Sonnet 5.5): the contract crates are raised to the released line: `fs-kernel-os` 0.10.0 -> 0.11.0 (both requirements) and `fs-kernel-signing` 0.9.0 -> 0.9.1 (the one `Staged` type of `fs-kernel-os` 0.11.0 is that of 0.9.1). No code changed: `UnixWay` and the family compile and pass all rows against 0.11.0. The `Cargo.lock` is refreshed after both versions are in the index.
+
 ## 0.1.0
 
 - Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). Added: the rpm install kind (`rpm` feature) and the modules `privilege` and `family`; the version moves to 0.1.0 because a cargo caret on 0.0.1 would not admit 0.0.2 (the 0.0.x line breaks at every step).
