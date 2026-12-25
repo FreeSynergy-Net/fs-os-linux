@@ -237,9 +237,9 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
 name = "fs-kernel-os"
-version = "0.10.0"
+version = "0.11.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "088c92dd7de0788ce616e404472ef40570ede007ad45d5d07753194990876d80"
+checksum = "8ca2a5b62849ca392c85c1f7d9c4ae51ace25ec6b7b5e66495c35843cb5f5bc0"
 dependencies = [
  "fs-kernel-registry",
  "fs-kernel-signing",
@@ -259,9 +259,9 @@ checksum = "cda4081d4a2bd160777e76946a9ccf99a8cfc1d0a38fd0532ec87a322abac01f"
 
 [[package]]
 name = "fs-kernel-signing"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "0243d00f26c8c5012c5a0ce94d26da895c4d8e520d4ec37cc1cde65576c9fac6"
+checksum = "89c5c95e2158e8f7401918160853499d57de6384e50ff12d8bd6c979a6046589"
 dependencies = [
  "fs-kernel-registry",
  "fs-kernel-types",
