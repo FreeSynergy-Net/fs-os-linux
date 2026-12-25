@@ -160,12 +160,9 @@ pub fn run_bounded(mut command: Command, limit: Duration) -> Result<Finished, Os
             Err(_) => return Err(OsRefusal::cannot_prove("pkexec could not be waited for")),
         }
     };
-    // Reading stops at the bound: what a reader has not delivered by then is left (the reader ends by itself at the end of its pipe).
-    let until = if status.is_some() {
-        deadline.max(Instant::now() + GRACE)
-    } else {
-        Instant::now() + GRACE
-    };
+    // Reading stops a grace after the end of the run (a normal exit and the kill alike): what a reader has not delivered by then is left
+    // (the reader ends by itself at the end of its pipe), so a grandchild that holds a pipe never holds the caller up to the limit.
+    let until = Instant::now() + GRACE;
     for _ in 0..count {
         let wait = until.saturating_duration_since(Instant::now());
         if readers.recv_timeout(wait).is_err() {

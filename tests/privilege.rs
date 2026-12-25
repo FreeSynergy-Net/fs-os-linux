@@ -107,8 +107,7 @@ mod bounded {
     fn a_child_that_keeps_stdout_open_does_not_hold_the_caller() {
         // the shell ends at once, a grandchild keeps both pipes open for seconds
         let start = Instant::now();
-        let done =
-            run_bounded(sh("echo hi; sleep 4 &"), Duration::from_millis(400)).expect("it ran");
+        let done = run_bounded(sh("echo hi; sleep 4 &"), Duration::from_secs(30)).expect("it ran");
         assert_eq!(done.ended(), Ended::Succeeded);
         assert!(
             start.elapsed() < Duration::from_secs(3),
