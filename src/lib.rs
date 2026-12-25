@@ -12,8 +12,11 @@ pub mod link;
 
 pub mod tools;
 
-#[cfg(feature = "processes")]
+#[cfg(any(feature = "privilege", feature = "processes"))]
 mod identity;
+
+#[cfg(feature = "privilege")]
+pub mod privilege;
 
 #[cfg(feature = "processes")]
 pub mod processes;
@@ -26,3 +29,6 @@ pub mod places;
 
 #[cfg(feature = "sources")]
 pub mod repo_sources;
+
+#[cfg(feature = "family")]
+pub mod family;

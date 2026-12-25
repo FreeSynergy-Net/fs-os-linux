@@ -190,7 +190,7 @@ fn spawn(
 
 /// Whether the program file `exe` (as `/proc/<pid>/exe` says it) is one of `files`. A process that still runs the OLD file of an
 /// updated package reads `<path> (deleted)`: that is the package's file too (the very case `running` exists for), so the suffix is
-/// stripped before the comparison (M2 of Advisor3).
+/// stripped before the comparison (row M2).
 fn matches_files(exe: &Path, files: &[std::path::PathBuf]) -> bool {
     use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
     // On the BYTES: a path that is not UTF-8 stays what it is (no lossy change).

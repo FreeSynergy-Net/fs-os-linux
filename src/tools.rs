@@ -1,4 +1,4 @@
-//! The tools of Linux that may run elevated: a CLOSED list of exact paths (data of the family, advisor row M3). A package kind asks the
+//! The tools of Linux that may run elevated: a CLOSED list of exact paths (data of the family, row M3). A package kind asks the
 //! kernel (`fs_kernel_os::trust_system_tool`) for ITS tool by one of these paths; a shell, an interpreter or a launcher is refused by the
 //! kernel even when somebody adds it here. `/usr/bin` only (on a usr-merged system `/bin` and `/sbin` are links, which the proof refuses).
 //!
@@ -68,7 +68,7 @@ mod tests {
         on_the_list("/usr/bin/dpkg");
     }
 
-    /// M1 (Advisor3): every listed path that exists on this system is a REGULAR FILE and no link, so the proof can succeed.
+    /// every listed path that exists on this system is a REGULAR FILE and no link, so the proof can succeed.
     #[test]
     fn every_listed_path_that_exists_is_a_regular_file_and_no_link() {
         for path in super::elevatable() {

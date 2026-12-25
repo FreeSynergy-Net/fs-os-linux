@@ -1,4 +1,4 @@
-//! The peer of a connection, held and proved to be the declared binary of an installed package (kernel (f)3, rows of Advisor3 + 4).
+//! The peer of a connection, held and proved to be the declared binary of an installed package (kernel (f)3, rows of the security pair).
 //!
 //! Pattern: Proxy (the pidfd IS the process: a reused number can never stand in) + Specification (the proof reads the executable of the
 //! process through the kernel, never a path from the peer or its argv). Fail closed: no pidfd, a younger process than the accept, an
@@ -7,7 +7,7 @@
 //! HONEST LIMITS (cards): the number comes from `SO_PEERCRED`, so the hold starts at the accept, not at the connect (`SO_PEERPIDFD`,
 //! Linux 6.5, closes that gap once rustix wraps it: a process that ended and whose number was reused between the connect and the accept
 //! and that is older than the accept is not caught); a same-user ptrace/exec trick is not stopped by this: the seat narrows, it does not
-//! prove. Card K11 (Advisor4): after the check the same user can `exec` another file into the held process or `ptrace` it; the proof
+//! prove. Card K11: after the check the same user can `exec` another file into the held process or `ptrace` it; the proof
 //! is of the moment it was made (and of the start time, re-read after the reads), never of the later life of the process.
 
 use std::fs;

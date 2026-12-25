@@ -12,12 +12,16 @@ publish = ["freesynergy"]
 # The Unix socket way (module `link`) and everything it needs from the system and the runtime. ADDITIVE: the other modules of this crate build
 # and pass their tests with and without it. Nothing is on by default: a consumer names what it takes.
 link = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-trusted-path", "dep:futures", "dep:rustix", "dep:tokio"]
+# Elevation through polkit (`pkexec`): the `Privilege` of Linux. ADDITIVE, off by default.
+privilege = ["dep:fs-kernel-os"]
 # Starting and stopping the person's programs, the process list (`Processes`). ADDITIVE, off by default.
 processes = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The Places of Linux: the anchors of the family as data. ADDITIVE, off by default.
 places = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The package sources of the system, read-only (`repo_sources`: the dnf repo files). ADDITIVE, off by default.
 sources = ["dep:fs-kernel-os", "dep:rustix"]
+# The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
+family = ["link", "privilege", "processes", "places"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
 fake = []
 
@@ -36,6 +40,14 @@ tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros",
 [dev-dependencies]
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[[test]]
+name = "family"
+required-features = ["family"]
+
+[[test]]
+name = "privilege"
+required-features = ["privilege"]
 
 [[test]]
 name = "link"

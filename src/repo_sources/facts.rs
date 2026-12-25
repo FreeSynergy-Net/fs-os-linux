@@ -7,7 +7,7 @@ use super::redact::redacted;
 
 /// The limits of one read, as DATA (the defaults are the cut of 24.12.): the size of one file, the number of files, and the one owner a repo
 /// file may have (`0`, root: what dnf itself trusts). The owner has NO public way to change it outside the feature `fake` (the root floor
-/// is in the code: a program cannot make a user's own file a system repo file, card K1 of Advisor4); a test of this crate's consumers
+/// is in the code: a program cannot make a user's own file a system repo file, card K1); a test of this crate's consumers
 /// says a user through [`Limits::owned_by`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
