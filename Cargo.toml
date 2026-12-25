@@ -22,6 +22,8 @@ places = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 sources = ["dep:fs-kernel-os", "dep:rustix"]
 # The package system `rpm` (module `packages::rpm`: rpm plus dnf, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
 rpm = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
+# The package system `tar-gz` (module `packages::tar_gz`: the install of a `.tar.gz` below the person's own tree; reads the archive through `fs-format-targz`, never elevates). ADDITIVE, off by default.
+tar-gz = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-format-targz", "dep:sha2", "dep:serde", "dep:toml"]
 # The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
 family = ["link", "privilege", "processes", "places"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
@@ -39,6 +41,13 @@ fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy", optiona
 fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"], optional = true }
 # The start of a system program as the person (`rpm`, `rpmkeys`, the questions to `dnf`) and the private file handed to `dnf`: the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", optional = true }
+# The reader of the `.tar.gz` file (in memory, bounded, nothing written): the kind `tar-gz` writes the files itself.
+fs-format-targz = { version = "0.0.1", registry = "freesynergy", optional = true }
+# The checksum of each unpacked file for the list of the files of a package: the kind `tar-gz`.
+sha2 = { version = "0.10", optional = true }
+# The list of the files of a package as a TOML file: the kind `tar-gz`.
+serde = { version = "1", features = ["derive"], optional = true }
+toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"], optional = true }
 futures = { version = "0.3", optional = true }
 rustix = { version = "1", features = ["process", "net", "param", "event", "pipe", "time", "fs"], optional = true }
 tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros", "time"], optional = true }
@@ -51,6 +60,11 @@ fs-kernel-os = { version = "0.10.0", registry = "freesynergy", features = ["kit"
 fs-kernel-registry = { version = "0.8.7", registry = "freesynergy" }
 # The pretended commander of the tests of the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
+# The proof a staged archive carries in the tests of the kind `tar-gz` (`Staged::new`, measured).
+fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
+# The archives the tests of the kind `tar-gz` build.
+tar = "0.4"
+flate2 = "1"
 tokio = { version = "1", features = ["rt", "macros", "time"] }
 
 [[test]]

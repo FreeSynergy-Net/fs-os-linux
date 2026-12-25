@@ -2,6 +2,10 @@
 
 Version = tag (`v<x.y.z>`).
 
+## Unreleased
+
+- Added (AI-written, Claude Sonnet 5.5; security class: unpacks a hostile archive onto the disk): module `packages::tar_gz` behind the additive feature `tar-gz` (off by default): `TarGz`, the `fs_kernel_os::PackageSystem` named `tar-gz`, the install of a `.tar.gz` below the person's own tree (`packages/<name>/<version>/`, the `current/<name>` link, the way back to the one replaced version, the list of the files of each version, the check of a tree against its list, the owner of a path, the removal), moved from the crate `fs-format-targz` of the repo `fs-os-targz` (the old name gets no new release, no pointer crate). The archive is read in memory by the new format crate `fs-format-targz` (`fs_format_targz::read`: bounded, links and paths that leave the archive refused); the folders and files are written by this kind, and the rules of the disk stay here: a folder gets the default of the system, a file `755` only when the archive says it can be run and `644` otherwise, never the modes of the archive, no path outside the install tree, no file written over an existing one. This kind never elevates (no `ElevatedRun`). Dropped against the old code: `adopt_missing` (an install without a list of its files is refused by `verify`, not repaired; the list no longer has a `basis` field and `Report` no `made_now`), and the second argument of `verify` and the boolean answer of `record_install`. The install tests moved with the kind, plus a row that a refused archive leaves no half-installed tree (the rows that judge only the archive are in `fs-format-targz`). Built and tested with a local patch of `fs-format-targz` until it is indexed in the registry.
+
 ## 0.1.0
 
 - Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). Added: the rpm install kind (`rpm` feature) and the modules `privilege` and `family`; the version moves to 0.1.0 because a cargo caret on 0.0.1 would not admit 0.0.2 (the 0.0.x line breaks at every step).
