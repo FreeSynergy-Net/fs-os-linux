@@ -22,7 +22,7 @@ pub(crate) fn written(meta: &std::fs::Metadata) -> String {
     format!("{major:02x}:{minor:02x}:{}", meta.ino())
 }
 
-/// Whether the list of locks names this file. A filesystem with anonymous devices (btrfs subvolumes, overlay) lists the lock with
+/// Whether the list of locks names this file. A filesystem with anonymous devices (btrfs subvolumes) lists the lock with
 /// the device `00:xx` that is NOT the device `stat` reports for the file, so the exact text never matches there and a held lock would
 /// read as idle (fail open). For such an entry the inode alone decides: it can only make the answer `Busy` too often (another
 /// anonymous filesystem with the same inode), never `Idle` while `rpm` holds the lock.
