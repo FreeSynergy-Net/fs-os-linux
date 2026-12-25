@@ -321,7 +321,7 @@ dependencies = [
 
 [[package]]
 name = "fs-os-linux"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "fs-kernel-os",
  "fs-kernel-registry",

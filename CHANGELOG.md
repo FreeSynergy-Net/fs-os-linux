@@ -2,7 +2,9 @@
 
 Version = tag (`v<x.y.z>`).
 
-## Unreleased
+## 0.1.0
+
+- Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). Added: the rpm install kind (`rpm` feature) and the modules `privilege` and `family`; the version moves to 0.1.0 because a cargo caret on 0.0.1 would not admit 0.0.2 (the 0.0.x line breaks at every step).
 
 - Fixed in the rpm kind: the transaction lock of `rpm` was read as idle on filesystems with anonymous devices (btrfs, the default of Fedora Workstation), because `/proc/locks` names such a file `00:xx` while `stat` reports another device. Such an entry is now matched by its inode (it can only read busy too often, never idle while `rpm` holds the lock).
 
