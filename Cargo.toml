@@ -1,7 +1,7 @@
 [package]
 name = "fs-os-linux"
 description = "FreeSynergy OS object for Linux (and Android): the POSIX defaults behind the shared traits of fs-kernel-os (module `link`: the Unix socket as a Way, instances over /proc and pidfd); the identity readers (SO_PEERCRED) stay in fs-kernel-os::link"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.97.1"

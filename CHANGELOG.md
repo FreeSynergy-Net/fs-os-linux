@@ -2,7 +2,7 @@
 
 Version = tag (`v<x.y.z>`).
 
-## Unreleased
+## 0.1.1
 
 - Changed (AI-written, Claude Sonnet 5.5): the contract crates are raised to the released line: `fs-kernel-os` 0.10.0 -> 0.11.0 (both requirements) and `fs-kernel-signing` 0.9.0 -> 0.9.1 (the one `Staged` type of `fs-kernel-os` 0.11.0 is that of 0.9.1). No code changed: `UnixWay` and the family compile and pass all rows against 0.11.0. The `Cargo.lock` is refreshed after both versions are in the index.
 
