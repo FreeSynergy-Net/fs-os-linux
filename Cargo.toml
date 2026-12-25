@@ -24,6 +24,8 @@ sources = ["dep:fs-kernel-os", "dep:rustix"]
 rpm = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
 # The package system `tar-gz` (module `packages::tar_gz`: the install of a `.tar.gz` below the person's own tree; reads the archive through `fs-format-targz`, never elevates). ADDITIVE, off by default.
 tar-gz = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-format-targz", "dep:sha2", "dep:serde", "dep:toml"]
+# The package system `deb` (module `packages::deb`: dpkg plus apt-get, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
+deb = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-lib-system-program"]
 # The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
 family = ["link", "privilege", "processes", "places"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
