@@ -24,6 +24,9 @@ sources = ["dep:fs-kernel-os", "dep:rustix"]
 rpm = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
 # The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
 family = ["link", "privilege", "processes", "places"]
+# Taking a picture of a window or a screen: the Wayland portal (`ashpd`) and X11 (`xcap`), module `screen`. ADDITIVE, off by default, and NOT part of `family` or `rpm`:
+# the heavy screen crates (ashpd, xcap and what they pull) are reachable only through this name.
+screen = ["dep:ashpd", "dep:futures-lite", "dep:png", "dep:rustix", "dep:xcap"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
 fake = []
 
@@ -42,6 +45,13 @@ fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", optional 
 futures = { version = "0.3", optional = true }
 rustix = { version = "1", features = ["process", "net", "param", "event", "pipe", "time", "fs"], optional = true }
 tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros", "time"], optional = true }
+# The Wayland way of `screen`: the system's own screenshot dialog over the XDG desktop portal (local D-Bus only). The `async-io` runtime is the one xcap's own ashpd uses, so the two never clash.
+ashpd = { version = "=0.14.3", optional = true, default-features = false, features = ["async-io", "screenshot"] }
+futures-lite = { version = "2", optional = true, default-features = false, features = ["std"] }
+# Reading and building the pictures of the portal (PNG, bounded).
+png = { version = "=0.18.1", optional = true }
+# The X11 way of `screen`.
+xcap = { version = "=0.9.11", optional = true }
 
 [dev-dependencies]
 tempfile = "3"
@@ -52,6 +62,13 @@ fs-kernel-registry = { version = "0.8.7", registry = "freesynergy" }
 # The pretended commander of the tests of the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
 tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[[test]]
+name = "screen"
+required-features = ["screen"]
+
+[[test]]
+name = "screen_features"
 
 [[test]]
 name = "family"

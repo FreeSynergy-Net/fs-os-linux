@@ -2,6 +2,10 @@
 
 Version = tag (`v<x.y.z>`).
 
+## Unreleased
+
+- Added (AI-written, Claude Sonnet 5.5; security class: screen content, consent): module `screen` behind the additive feature `screen` (off by default; not part of `family` or `rpm`; `ashpd`, `xcap`, `png` and `futures-lite` are optional dependencies reachable only through it). Plain concrete functions and types, no trait of our own: `take(ScreenTarget::{Window, WholeScreen}) -> Result<ScreenPicture, ScreenRefusal>` (the caller names the target for each take: no default, nothing remembered); `ScreenPicture` (owned RGBA pixels, size, `ConsentKind::{OsDialog, None}`; private fields, the constructor refuses a buffer that is not `width * height * 4` bytes, an empty picture or one over `MAX_PICTURE_BYTES`; the take returns pixels only, never a path, and creates no file); `ScreenRefusal::{Away, Refused, Cancelled, Unavailable}` (non-exhaustive; a refused or cancelled consent is an error, never an empty picture). The Wayland way is the system's own dialog over the XDG desktop portal (`ashpd`; consent kind `OsDialog`; the file the portal writes is opened without following a link, read once, never moved or deleted); the X11 way is `xcap` (focused window and primary screen; consent kind `None`: there is no operating-system consent on X11). Copied from the take module of the family (that module deletes its copy when it switches to this one): the portal reader with its PNG rows and the xcap source.
+
 ## 0.1.0
 
 - Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). Added: the rpm install kind (`rpm` feature) and the modules `privilege` and `family`; the version moves to 0.1.0 because a cargo caret on 0.0.1 would not admit 0.0.2 (the 0.0.x line breaks at every step).

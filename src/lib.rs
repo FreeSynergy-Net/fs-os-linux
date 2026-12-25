@@ -35,3 +35,6 @@ pub mod family;
 
 #[cfg(feature = "rpm")]
 pub mod packages;
+
+#[cfg(feature = "screen")]
+pub mod screen;
