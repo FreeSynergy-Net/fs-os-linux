@@ -20,6 +20,8 @@ processes = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 places = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The package sources of the system, read-only (`repo_sources`: the dnf repo files). ADDITIVE, off by default.
 sources = ["dep:fs-kernel-os", "dep:rustix"]
+# The package system `rpm` (module `packages::rpm`: rpm plus dnf, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
+rpm = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
 # The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
 family = ["link", "privilege", "processes", "places"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
@@ -33,12 +35,22 @@ fs-kernel-os = { version = "0.10.0", registry = "freesynergy", optional = true }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy", optional = true }
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
 fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy", optional = true }
+# The proof a staged file carries (`Digest::of` measures it again before `rpm` reads it): the kind `rpm`.
+fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"], optional = true }
+# The start of a system program as the person (`rpm`, `rpmkeys`, the questions to `dnf`) and the private file handed to `dnf`: the kind `rpm`.
+fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", optional = true }
 futures = { version = "0.3", optional = true }
 rustix = { version = "1", features = ["process", "net", "param", "event", "pipe", "time", "fs"], optional = true }
 tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros", "time"], optional = true }
 
 [dev-dependencies]
 tempfile = "3"
+# The conformance rows of the package system and the fake places (the kind `rpm`).
+fs-kernel-os = { version = "0.10.0", registry = "freesynergy", features = ["kit"] }
+# `Verified::by` wants a Keyed verifier (the staged files of the tests of the kind `rpm`).
+fs-kernel-registry = { version = "0.8.7", registry = "freesynergy" }
+# The pretended commander of the tests of the kind `rpm`.
+fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
 tokio = { version = "1", features = ["rt", "macros", "time"] }
 
 [[test]]
