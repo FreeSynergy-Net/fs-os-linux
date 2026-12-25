@@ -1,4 +1,5 @@
 //! The family Linux: which hosts it fits, which parts it brings, and the words of the families under it.
+#![cfg(all(feature = "family", any(target_os = "linux", target_os = "android")))]
 
 use fs_kernel_os::{DistroProfiles, FamilyRegistry, Fit, Host, HostFact, NoFamily, OsFamily};
 use fs_os_linux::family::{LinuxFamily, distro_fits};
