@@ -1,9 +1,10 @@
 //! The family Linux: the parts of this crate under ONE name, for the picker of `fs-kernel-os`.
 //!
 //! Pattern: Composite (the family holds its parts: the Unix socket way, the places, the process list, the elevation) + Template
-//! (`OsFamily`: a part this family does not bring is declared away, fail closed). The package kinds (rpm, deb) are NOT parts of this
-//! family: they are the families `linux-fedora` and `linux-debian` under it, one per package system, each with its own words
-//! ([`distro_fits`] is the one reader of the words they share).
+//! (`OsFamily`: a part this family does not bring is declared away, fail closed). The package kinds (`rpm`, `deb`, `tar-gz`) are NOT parts of this
+//! family: they are `PackageSystem` kinds, one per package system. A DISTRIBUTION is data (a profile that maps `os-release.id` /
+//! `id-like` to a package system through [`distro_fits`]), never a kind and never a family; `tar-gz` fits every Linux host. A
+//! sub-family is named for its package system (`linux-rpm`, `linux-deb`), never for a distro.
 
 use std::sync::Arc;
 
@@ -19,7 +20,8 @@ use crate::processes::LinuxProcesses;
 /// The name of this family.
 pub const NAME: &str = "linux";
 
-/// Pattern: Composite - the family Linux (and Android, which runs the same kernel): fits the triplets of the two.
+/// Pattern: Composite - the family Linux: fits the Linux triplets only. Android is NOT this family (no polkit, other places): it needs
+/// a family of its own, and until then nothing fits it (fail closed).
 pub struct LinuxFamily {
     name: FamilyName,
     parents: Vec<Arc<dyn OsFamily>>,
@@ -42,7 +44,7 @@ impl LinuxFamily {
             way: UnixWay,
             places: LinuxPlaces::new(),
             processes: LinuxProcesses,
-            privilege: Pkexec,
+            privilege: Pkexec::default(),
         }
     }
 }
@@ -64,10 +66,7 @@ impl OsFamily for LinuxFamily {
 
     fn fits(&self, host: &Host) -> Fit {
         let triplet = host.triplet.as_str();
-        if triplet.contains("-linux")
-            || triplet.ends_with("-android")
-            || triplet.contains("-android")
-        {
+        if triplet.contains("-linux") && !triplet.contains("-android") {
             Fit::Yes
         } else {
             Fit::No
@@ -92,8 +91,7 @@ impl OsFamily for LinuxFamily {
 }
 
 /// Whether the host is one of `words` (the `ID` of os-release, or a word of `ID_LIKE`): the ONE reader of the two facts for the
-/// families under Linux (`linux-fedora`, `linux-debian`), so a derived distro fits its parent's family and no family reads the facts
-/// its own way. Exact words only, never a part of one (`debian` does not fit `debian-like`); one pair of quotes around a word (`ID_LIKE="rhel fedora"` read by a producer that kept them) is stripped HERE, in this one reader. The PRODUCER of the two facts is not this crate: it must be the root-owned `/etc/os-release` or `/usr/lib/os-release` read through the trusted path, never the environment or a file of the user (card).
+/// profiles that map a distro to a package system, so a derived distro fits its parent's words and nothing reads the facts its own way. Exact words only, never a part of one (`debian` does not fit `debian-like`); one pair of quotes around a word (`ID_LIKE="rhel fedora"` read by a producer that kept them) is stripped HERE, in this one reader. The PRODUCER of the two facts is not this crate: it must be the root-owned `/etc/os-release` or `/usr/lib/os-release` read through the trusted path, never the environment or a file of the user (card).
 #[must_use]
 pub fn distro_fits(host: &Host, words: &[&str]) -> Fit {
     let word_of = |fact: &str| -> Vec<&str> {

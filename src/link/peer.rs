@@ -1,4 +1,4 @@
-//! The peer of a connection, held and proved to be the declared binary of an installed package (kernel (f)3, rows of the security pair).
+//! The peer of a connection, held and proved to be the declared binary of an installed package (kernel (f)3, rows of the security review).
 //!
 //! Pattern: Proxy (the pidfd IS the process: a reused number can never stand in) + Specification (the proof reads the executable of the
 //! process through the kernel, never a path from the peer or its argv). Fail closed: no pidfd, a younger process than the accept, an

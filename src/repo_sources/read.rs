@@ -45,7 +45,7 @@ pub fn read_dnf_sources_with(place: &Anchor, limits: Limits) -> Result<DnfSource
         if name.ends_with(b".repo") && !name.starts_with(b".") {
             match std::str::from_utf8(name) {
                 Ok(text) => names.push(text.to_owned()),
-                // Never skipped silently (A4 M1): the file exists, dnf would read it, this reader says it did not.
+                // Never skipped silently (row M1): the file exists, dnf would read it, this reader says it did not.
                 Err(_) => skipped.push(Notice {
                     file: String::from_utf8_lossy(name).into_owned(),
                     why: Ignored::NameNotUtf8,
@@ -78,7 +78,7 @@ pub fn read_dnf_sources_with(place: &Anchor, limits: Limits) -> Result<DnfSource
 }
 
 /// Every level of the folder, from the root, is a real folder (no link), owned by root or the one allowed owner, and not writable by group or
-/// others: a root file in a folder somebody else can change is no root file (A4). The same walk as the kernel's proof of a system tool; the
+/// others: a root file in a folder somebody else can change is no root file. The same walk as the kernel's proof of a system tool; the
 /// kernel does not offer it as a function yet (card).
 fn folder_is_root_only(path: &std::path::Path, owner: u32) -> Result<(u64, u64), OsRefusal> {
     use std::os::unix::fs::MetadataExt as _;

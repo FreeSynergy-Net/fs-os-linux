@@ -126,7 +126,7 @@ fn apply(repo: &mut DnfRepo, key: &str, value: &str) {
                 _ => UrlKind::Mirrorlist,
             };
             if url_value_is_unsafe(value) {
-                // Fail closed (A3 M2, A4 K7): a `,` is legal in userinfo, so a password can be cut into two words; nothing of the value
+                // Fail closed (row M2): a `,` is legal in userinfo, so a password can be cut into two words; nothing of the value
                 // is held, only that it carried a credential.
                 repo.has_credentials = true;
                 repo.urls.push(SourceUrl {
@@ -144,9 +144,9 @@ fn apply(repo: &mut DnfRepo, key: &str, value: &str) {
         "gpgkey" => repo.keys.extend(words(value)),
         _ if SECRET_KEYS.contains(&key) => repo.has_credentials = true,
         _ => {
-            // Any other key may carry a `scheme://user:pass@host` value (`proxy=`): it is held redacted and the repo is marked (A4 M2).
+            // Any other key may carry a `scheme://user:pass@host` value (`proxy=`): it is held redacted and the repo is marked (row M2).
             let mut clean = redacted_words(value);
-            // Fail closed (K5 of A4): a `,` is legal in userinfo, so a url can be split inside its password; when a `://` value still has an
+            // Fail closed: a `,` is legal in userinfo, so a url can be split inside its password; when a `://` value still has an
             // `@` after the redaction nothing of it is held.
             if (clean.contains("://") && clean.contains('@')) || has_schemeless_userinfo(&clean) {
                 "[redacted]".clone_into(&mut clean);

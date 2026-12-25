@@ -6,11 +6,13 @@
 //! reads the environment to decide anything: `pkexec` cleans the environment of the elevated program itself.
 
 use std::ffi::OsString;
+use std::io::Read;
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use fs_kernel_os::{ElevatedRun, Ended, Finished, OsRefusal, Privilege, RunOutput, TailBuffer};
-use std::io::Read;
-use std::sync::{Arc, Mutex};
 
 /// The tool, by its absolute path (a constant of this crate, never from data, argv or a search path).
 pub const PKEXEC: &str = "/usr/bin/pkexec";
@@ -20,9 +22,43 @@ const DISMISSED: i32 = 126;
 /// What `pkexec` says about itself (pkexec(1)): not authorized, or no authentication agent was there to ask.
 const NOT_AUTHORIZED: i32 = 127;
 
-/// Pattern: Strategy - the polkit way to ask the person for more rights.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Pkexec;
+/// How long one elevated run may take before the part ends it (the person's time at the dialog counts): a default, data of the caller
+/// within the ceiling [`MAX_LIMIT`].
+pub const DEFAULT_LIMIT: Duration = Duration::from_secs(600);
+/// The compiled ceiling of a run: a limit above it is cut to it, so no data can make a run unbounded.
+pub const MAX_LIMIT: Duration = Duration::from_secs(3600);
+/// What the readers get after the run ended (or was ended) to hand over the last bytes; a child that keeps a pipe open past it is left.
+const GRACE: Duration = Duration::from_millis(250);
+/// How often the end of the run is looked at.
+const POLL: Duration = Duration::from_millis(10);
+
+/// Pattern: Strategy - the polkit way to ask the person for more rights, with a time bound.
+#[derive(Clone, Copy, Debug)]
+pub struct Pkexec {
+    limit: Duration,
+}
+
+impl Pkexec {
+    /// `pkexec` with the time bound `limit` (cut to [`MAX_LIMIT`]; zero is read as one second, never as no bound).
+    #[must_use]
+    pub fn with_limit(limit: Duration) -> Self {
+        Self {
+            limit: limit.clamp(Duration::from_secs(1), MAX_LIMIT),
+        }
+    }
+
+    /// The time bound of one run.
+    #[must_use]
+    pub fn limit(&self) -> Duration {
+        self.limit
+    }
+}
+
+impl Default for Pkexec {
+    fn default() -> Self {
+        Self::with_limit(DEFAULT_LIMIT)
+    }
+}
 
 /// The command line of one elevation: the program, then its arguments, as separate values (no shell, nothing joined into text).
 #[must_use]
@@ -82,28 +118,85 @@ impl Privilege for Pkexec {
         let seen = std::fs::symlink_metadata(run.program().path())
             .map_err(|_| OsRefusal::cannot_prove("the program cannot be looked at"))?;
         crate::identity::same_file(run.program().identity(), &seen)?;
-        let mut command = pkexec_command(run);
-        command.stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child = command
-            .spawn()
-            .map_err(|_| OsRefusal::cannot_prove("pkexec could not be started"))?;
-        // The output is for people only: ONE bounded tail of both pipes in memory, bounded while reading, drained so the program never
-        // blocks on a full pipe (stderr on its own thread, stdout here; the lines of the two may interleave).
-        let tail = Arc::new(Mutex::new(TailBuffer::new()));
-        let stderr = child.stderr.take();
-        let other = Arc::clone(&tail);
-        let reader = std::thread::spawn(move || drain(stderr, &other));
-        drain(child.stdout.take(), &tail);
-        let _ = reader.join();
-        let status = child
-            .wait()
-            .map_err(|_| OsRefusal::cannot_prove("pkexec could not be waited for"))?;
-        let ended = outcome(status.code())?;
-        let output = tail
-            .lock()
-            .map_or_else(|_| RunOutput::empty(), |t| t.finish());
-        Ok(Finished::new(ended, status.code(), output))
+        run_bounded(pkexec_command(run), self.limit)
     }
+}
+
+/// Runs `command` for at most `limit` and answers how it ended with ONE bounded tail of stdout and stderr (for people only: in memory,
+/// bounded while reading, drained so the program never blocks on a full pipe). Past `limit` the child is killed and the answer is
+/// [`Ended::TimedOut`], never a plain failure; the reading stops at the bound too, so a child that keeps a pipe open (or hands it to a
+/// grandchild) cannot hold the caller. Honest limit: a user cannot kill a child that runs as root, so for `pkexec` the kill ends the
+/// `pkexec` process of the user and the elevated child may outlive it (card).
+///
+/// # Errors
+/// The command could not be started or waited for; `pkexec`'s own refusal codes (dismissed, not authorized).
+pub fn run_bounded(mut command: Command, limit: Duration) -> Result<Finished, OsRefusal> {
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = command
+        .spawn()
+        .map_err(|_| OsRefusal::cannot_prove("pkexec could not be started"))?;
+    let tail = Arc::new(Mutex::new(TailBuffer::new()));
+    let (done, readers) = mpsc::channel();
+    let mut count = 0_usize;
+    if let Some(pipe) = child.stdout.take() {
+        count += 1;
+        reader(pipe, &tail, &done);
+    }
+    if let Some(pipe) = child.stderr.take() {
+        count += 1;
+        reader(pipe, &tail, &done);
+    }
+    drop(done);
+    let deadline = Instant::now() + limit;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Some(status),
+            Ok(None) if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+            Ok(None) => std::thread::sleep(POLL),
+            Err(_) => return Err(OsRefusal::cannot_prove("pkexec could not be waited for")),
+        }
+    };
+    // Reading stops at the bound: what a reader has not delivered by then is left (the reader ends by itself at the end of its pipe).
+    let until = if status.is_some() {
+        deadline.max(Instant::now() + GRACE)
+    } else {
+        Instant::now() + GRACE
+    };
+    for _ in 0..count {
+        let wait = until.saturating_duration_since(Instant::now());
+        if readers.recv_timeout(wait).is_err() {
+            break;
+        }
+    }
+    let output = tail
+        .lock()
+        .map_or_else(|_| RunOutput::empty(), |t| t.finish());
+    match status {
+        Some(status) => Ok(Finished::new(
+            outcome(status.code())?,
+            status.code(),
+            output,
+        )),
+        None => Ok(Finished::new(Ended::TimedOut, None, output)),
+    }
+}
+
+/// One reader thread: drains `pipe` into `into` and tells `done` when its pipe has ended.
+fn reader(
+    pipe: impl Read + Send + 'static,
+    into: &Arc<Mutex<TailBuffer>>,
+    done: &mpsc::Sender<()>,
+) {
+    let into = Arc::clone(into);
+    let done = done.clone();
+    std::thread::spawn(move || {
+        drain(Some(pipe), &into);
+        let _ = done.send(());
+    });
 }
 
 /// Reads `from` to its end into `into`; an unreadable pipe ends the reading with what was read so far.

@@ -12,13 +12,17 @@ fn host(triplet: &str, facts: &[(&str, &str)]) -> Host {
 }
 
 #[test]
-fn fits_linux_and_android_triplets_only() {
+fn fits_linux_triplets_only_and_not_android() {
     let family = LinuxFamily::new();
     assert_eq!(
         family.fits(&host("x86_64-unknown-linux-gnu", &[])),
         Fit::Yes
     );
-    assert_eq!(family.fits(&host("aarch64-linux-android", &[])), Fit::Yes);
+    assert_eq!(family.fits(&host("aarch64-linux-android", &[])), Fit::No);
+    assert_eq!(
+        family.fits(&host("aarch64-unknown-linux-android", &[])),
+        Fit::No
+    );
     assert_eq!(family.fits(&host("x86_64-pc-windows-msvc", &[])), Fit::No);
     assert_eq!(family.fits(&host("aarch64-apple-darwin", &[])), Fit::No);
 }

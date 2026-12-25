@@ -6,7 +6,7 @@ Version = tag (`v<x.y.z>`).
 
 - Added (AI-written, Claude Sonnet 5.5; security class: elevation): module `privilege` behind the additive feature `privilege`: `Pkexec`, the `Privilege` of Linux (one command per ask through polkit's `pkexec`, answers `Finished`: how the run ended, the exit code and ONE bounded tail of stdout and stderr for people).
 
-- Added (AI-written, Claude Sonnet 5.5): module `family` behind the additive feature `family`: `LinuxFamily` (link, elevation, process list and places under the name `linux`; fits the linux and android triplets) and `distro_fits`, the one reader of the distro words (`os-release.id` / `id-like`) for the families under it.
+- Added (AI-written, Claude Sonnet 5.5): module `family` behind the additive feature `family`: `LinuxFamily` (link, elevation, process list and places under the name `linux`; fits the Linux triplets, not Android) and `distro_fits`, the one reader of the distro words (`os-release.id` / `id-like`) for the profiles that map a distro to a package system.
 
 ## 0.0.1
 
