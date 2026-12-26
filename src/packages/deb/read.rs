@@ -1,5 +1,7 @@
-//! Pattern: Specification - reading what `dpkg-deb` and `dpkg-query` answer: the two fields of a control file and the upstream part of a
-//! version.
+//! Reading what `dpkg` and `dpkg-deb` answer.
+//!
+//! Pattern: Parser (pure functions, no file and no program) - the version of a deb without epoch and revision, and the two fields of a
+//! control file. Written with AI help (Claude Sonnet 5.5).
 
 /// The upstream part of a full deb version `[epoch:]upstream[-revision]`: what `source:Upstream-Version` says of an installed package.
 pub(crate) fn upstream(full: &str) -> &str {

@@ -25,7 +25,7 @@ rpm = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:
 # The package system `tar-gz` (module `packages::tar_gz`: the install of a `.tar.gz` below the person's own tree; reads the archive through `fs-format-targz`, never elevates). ADDITIVE, off by default.
 tar-gz = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-format-targz", "dep:sha2", "dep:serde", "dep:toml"]
 # The package system `deb` (module `packages::deb`: dpkg plus apt-get, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
-deb = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-lib-system-program"]
+deb = ["dep:fs-module-packages-system", "dep:fs-kernel-types", "dep:fs-lib-system-program"]
 # The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
 family = ["link", "privilege", "processes", "places"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
@@ -35,6 +35,8 @@ fake = []
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 # The OS root: Way, Listener, Link, the address, the callers (read by its own reader on the socket, sealed in its module `link`).
 fs-kernel-os = { version = "0.10.0", registry = "freesynergy", optional = true }
+# The package port (trait, typed values, elevation path) the kind `deb` is a strategy of; the new core's fs-core-os takes it over (one path to change).
+fs-module-packages-system = { version = "0.1.0", registry = "freesynergy", optional = true }
 # `ProviderName`: the program a socket is named for.
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy", optional = true }
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
@@ -56,6 +58,8 @@ tokio = { version = "1", features = ["net", "io-util", "signal", "rt", "macros",
 
 [dev-dependencies]
 tempfile = "3"
+# The made-up programs and the kit of the kind `deb`.
+fs-module-packages-system = { version = "0.1.0", registry = "freesynergy", features = ["kit"] }
 # The conformance rows of the package system and the fake places (the kind `rpm`).
 fs-kernel-os = { version = "0.10.0", registry = "freesynergy", features = ["kit"] }
 # `Verified::by` wants a Keyed verifier (the staged files of the tests of the kind `rpm`).

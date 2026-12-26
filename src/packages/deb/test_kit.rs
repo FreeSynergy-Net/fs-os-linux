@@ -1,21 +1,25 @@
-//! Pattern: Test Double - a pretended system behind the commander of `fs-lib-system-program` and a pretended `Privilege` that does
-//! what `apt-get` would do to it. No test starts a program. The bytes of a pretended package are `name|version`.
+//! A pretended system behind the commander of `fs-lib-system-program` (queries) and a pretended privilege (the one elevated command).
+//!
+//! Pattern: Test Double - no test starts a program. The bytes of a pretended package are `name|version`. The privilege, the spy on the
+//! elevated runs, the stage entry and the scratch folder are the kit of the system crate; only the pretended `dpkg` and `apt-get` are
+//! the kind's own. Written with AI help (Claude Sonnet 5.5).
 use std::collections::BTreeMap;
 use std::fs;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
-use fs_kernel_os::kit::FakePlaces;
-use fs_kernel_os::{Native, PackageName, ProgramOrigin, TrustedProgram};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
+use fs_module_packages_system::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
+use fs_module_packages_system::{
+    Native, Order, PackageName, Privilege, ProgramOrigin, TrustedProgram, Version,
+};
 
 use crate::packages::deb::Deb;
-use crate::packages::deb::object::APT;
-use crate::packages::deb::test_root::{Root, Run};
 
 #[derive(Default)]
 pub(crate) struct System {
-    /// What is installed, by name (the full version, as the control file writes it).
+    /// What is installed, by name.
     pub(crate) installed: BTreeMap<String, String>,
     /// Replaces the answer of every query of the system: exit code and output.
     pub(crate) query: Option<(i32, String)>,
@@ -23,14 +27,8 @@ pub(crate) struct System {
     pub(crate) file: Option<(i32, String)>,
     /// The elevated run fails (anything but 0) and changes nothing.
     pub(crate) root: i32,
-    /// The next elevated run fails and changes nothing.
-    pub(crate) fail_once: bool,
-    /// A removal says it went well and does nothing.
-    pub(crate) deaf: bool,
-    /// This many packages of the next installs go in, the one after fails and ends its run.
-    pub(crate) fail_after: Option<usize>,
-    /// After `dpkg-deb` read a file, the file is overwritten with these bytes (a swap between the read and the install).
-    pub(crate) swap: Option<String>,
+    /// The elevated run times out and changes nothing.
+    pub(crate) timeout: bool,
 }
 
 fn ended(code: i32, out: &str) -> Ended {
@@ -43,84 +41,89 @@ fn upstream(full: &str) -> &str {
     rest.rsplit_once('-').map_or(rest, |(upstream, _)| upstream)
 }
 
-/// What the pretended `dpkg-deb`, `dpkg-query` and `dpkg` answer to the person.
-fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
+fn answer(system: &System, program: &str, args: &[&str]) -> Ended {
     let last = args.last().copied().unwrap_or_default();
     if program == "/usr/bin/dpkg-deb" {
-        let file = args
-            .iter()
-            .find(|a| a.starts_with('/'))
-            .copied()
-            .unwrap_or_default();
-        let answer = system.file.clone().map_or_else(
-            || {
-                let held = fs::read_to_string(file).unwrap_or_default();
-                let (name, version) = held.split_once('|').unwrap_or_default();
-                ended(0, &format!("Package: {name}\nVersion: {version}\n"))
-            },
-            |(code, out)| ended(code, &out),
-        );
-        if let Some(other) = &system.swap {
-            fs::write(file, other).expect("the pretended swap");
+        if let Some((code, out)) = &system.file {
+            return ended(*code, out);
         }
-        return answer;
+        let held = fs::read_to_string(args[1]).unwrap_or_default();
+        let (name, version) = held.split_once('|').unwrap_or_default();
+        return ended(0, &format!("Package: {name}\nVersion: {version}\n"));
     }
     if let Some((code, out)) = &system.query {
         return ended(*code, out);
     }
     match system.installed.get(last) {
-        // the version as the system names it: without epoch and revision
         Some(version) => ended(0, &format!("ii |{}\n", upstream(version))),
         None => ended(1, ""),
     }
 }
 
+/// What the pretended `apt-get` does to the pretended system when it works: install the files it is handed, or remove the last name.
+fn change(system: &Mutex<System>, args: &[String]) {
+    let mut system = system.lock().unwrap();
+    if args.first().map(String::as_str) == Some("install") {
+        for file in args.iter().filter(|a| a.starts_with('/')) {
+            let held = fs::read_to_string(file).unwrap_or_default();
+            if let Some((name, version)) = held.split_once('|') {
+                system.installed.insert(name.into(), version.into());
+            }
+        }
+    } else {
+        system
+            .installed
+            .remove(args.last().map_or("", String::as_str));
+    }
+}
+
 pub(crate) struct Bench {
-    pub(crate) tmp: tempfile::TempDir,
-    pub(crate) native: Native<Deb>,
-    pub(crate) system: Arc<Mutex<System>>,
-    pub(crate) root: Arc<Root>,
-    pub(crate) fake: Fake,
+    folder: Folder,
+    pub(crate) files: PathBuf,
+    pub(crate) object: Native<Deb>,
+    host: Agreeing,
+    system: Arc<Mutex<System>>,
+    fake: Fake,
 }
 
 impl Bench {
+    /// A bench below the folder of the test binary (inside the build's target folder, never below /tmp); the path is its own real path.
     pub(crate) fn new() -> Self {
-        Self::built(|deb| deb)
-    }
-
-    /// The object as `build` shapes it, over the pretended system.
-    pub(crate) fn built(build: impl FnOnce(Deb) -> Deb) -> Self {
-        let tmp = tempfile::tempdir().unwrap();
+        let folder = bench_folder("fs-deb-");
+        let files = folder.files.clone();
         let system = Arc::new(Mutex::new(System::default()));
         let seen = Arc::clone(&system);
-        let fake = Fake::new(move |program, args| {
-            let mut system = seen.lock().unwrap_or_else(PoisonError::into_inner);
-            Ok(answer(&mut system, program, args))
-        });
-        let places = Arc::new(FakePlaces::standard());
-        let mut deb =
-            Deb::with_commander(&tmp.path().join("files"), places, Box::new(fake.clone()));
-        // the kernel proves a real file owned by root; a test has none, so the tool is made up (the origin rule still holds)
+        let fake = Fake::new(move |program, args| Ok(answer(&seen.lock().unwrap(), program, args)));
+        let mut deb = Deb::with_commander(&files, Box::new(fake.clone()));
         deb.made_up_tool = Some(TrustedProgram::made_up_for_kit(
-            APT.into(),
+            "/usr/bin/apt-get".into(),
             ProgramOrigin::SystemTool,
         ));
-        let root = Arc::new(Root::new(Arc::clone(&system)));
+        let changed = Arc::clone(&system);
+        let host = Agreeing::new(move |args| change(&changed, args));
         Self {
-            tmp,
-            native: Native::new(build(deb)),
+            folder,
+            files,
+            object: Native::new(deb),
+            host,
             system,
-            root,
             fake,
         }
     }
 
-    pub(crate) fn deb(&self) -> &Deb {
-        self.native.system()
+    pub(crate) fn privilege(&self) -> &dyn Privilege {
+        &self.host
     }
 
+    /// Changes the pretended system; a run of root that is set to fail or to time out changes nothing.
     pub(crate) fn set(&self, change: impl FnOnce(&mut System)) {
-        change(&mut self.system.lock().unwrap_or_else(PoisonError::into_inner));
+        let mut system = self.system.lock().unwrap();
+        change(&mut system);
+        if system.timeout {
+            self.host.time_out();
+        } else if system.root != 0 {
+            self.host.fail();
+        }
     }
 
     pub(crate) fn calls(&self) -> Vec<Call> {
@@ -128,19 +131,25 @@ impl Bench {
     }
 
     /// What was run with root rights.
-    pub(crate) fn as_root(&self) -> Vec<Run> {
-        std::mem::take(
-            &mut *self
-                .root
-                .runs
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner),
-        )
+    pub(crate) fn as_root(&self) -> Vec<Ran> {
+        self.host.ran()
     }
 
     /// Nothing of ours is left in the folder.
     pub(crate) fn clean(&self) -> bool {
-        fs::read_dir(self.tmp.path().join("files")).map_or(true, |d| d.count() == 0)
+        self.folder.clean()
+    }
+
+    /// `tasks` 1.0.0 with a file that holds `file`; the error is the detail of the refusal.
+    pub(crate) fn place(&self, file: &str) -> Result<(), String> {
+        let bytes = staged(file.as_bytes());
+        let tasks = name();
+        self.object
+            .place(
+                &Order::new(&tasks, Version::new(1, 0, 0), &bytes, ""),
+                self.privilege(),
+            )
+            .map_err(|r| r.detail().to_owned())
     }
 }
 
