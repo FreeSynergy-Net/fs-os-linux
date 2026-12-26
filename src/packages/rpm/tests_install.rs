@@ -2,7 +2,7 @@
 //! file that is not what was asked never reaches `dnf`, a failing `dnf` is told, and `dnf` is elevated only as a proved system tool.
 use std::path::Path;
 
-use fs_kernel_os::{OsRefusalKind, PackageName};
+use fs_module_packages_system::{OsRefusalKind, PackageName};
 
 use crate::packages::rpm::dnf::KEY_GUARDS;
 use crate::packages::rpm::object::DNF;
@@ -75,10 +75,10 @@ fn a_failing_dnf_is_reported_and_leaves_no_file() {
 }
 
 #[test]
-fn dnf_is_elevated_only_when_places_prove_it_a_system_tool() {
-    // the real proof runs: `/usr/bin/dnf` is a link and on no list of the fake family, `/usr/bin/dnf5` is on no list of the fake
-    // family either: nothing is elevated, nothing is left
-    for tool in ["/usr/bin/dnf", DNF] {
+fn dnf_is_elevated_only_when_the_proof_takes_it_for_a_system_tool() {
+    // the real proof runs: `/usr/bin/dnf` is a link, and a file that is on no list of this kind is refused too: nothing is
+    // elevated, nothing is left
+    for tool in ["/usr/bin/dnf", "/usr/bin/not-dnf"] {
         let bench = Bench::built(|rpm| rpm.at_tool(tool.into()));
         let bytes = staged("tasks|1.0.0");
         let tasks = name();
@@ -157,17 +157,13 @@ fn every_name_and_path_comes_after_the_end_of_the_options() {
 
 /// The default tool is on the closed list of this family and the real proof takes it where the system has it (`/usr/bin/dnf5`, a
 /// root-owned file); the run is then built with the identity of the checked file.
-#[cfg(feature = "places")]
 #[test]
-fn the_default_dnf_is_proved_by_the_places_of_linux_where_the_system_has_it() {
-    assert!(crate::tools::elevatable().contains(&std::path::PathBuf::from(DNF)));
+fn the_default_dnf_is_proved_where_the_system_has_it() {
     if !Path::new(DNF).exists() {
         return;
     }
-    let places = std::sync::Arc::new(crate::places::LinuxPlaces::new());
-    let rpm =
-        crate::packages::rpm::Rpm::sealed(Path::new("/nowhere"), places, &[]).expect("no ids");
-    let run = rpm.elevated(vec![fs_kernel_os::Argument::Flag("--version")]);
+    let rpm = crate::packages::rpm::Rpm::sealed(Path::new("/nowhere"), &[]).expect("no ids");
+    let run = rpm.elevated(vec![fs_module_packages_system::Argument::Flag("--version")]);
     let run = run.expect("the real dnf5 is a tool of the system");
     assert!(run.program().identity().is_some());
     assert_eq!(run.program().path(), Path::new(DNF));

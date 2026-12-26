@@ -4,11 +4,9 @@
 //! an argument vector, no shell, `LC_ALL=C` as the real commander sets it. The image is committed once and removed at the end.
 use std::io::Write;
 use std::process::{Command, Stdio};
-use std::sync::Arc;
 
-use fs_kernel_os::kit::FakePlaces;
-use fs_kernel_os::{Fingerprint, Origin, PackageName, PackageSystem};
 use fs_lib_system_program::{Commander, Ended, NotStarted};
+use fs_module_packages_system::{Fingerprint, Origin, PackageName, PackageSystem};
 
 use crate::packages::rpm::Rpm;
 
@@ -88,11 +86,7 @@ fn the_real_rpm_names_the_signer_of_a_signed_package_and_nothing_for_an_unsigned
     let tag = format!("localhost/fsorigin-{}", std::process::id());
     build(&tag);
     let tmp = tempfile::tempdir().unwrap();
-    let object = Rpm::with_commander(
-        tmp.path(),
-        Arc::new(FakePlaces::standard()),
-        Box::new(Container(tag.clone())),
-    );
+    let object = Rpm::with_commander(tmp.path(), Box::new(Container(tag.clone())));
     let (rsa, eddsa) = (fingerprint(&tag, "/fp-rsa"), fingerprint(&tag, "/fp-eddsa"));
     let (signed, other, unsigned, bash) = (
         origin(&object, "fsrsa"),

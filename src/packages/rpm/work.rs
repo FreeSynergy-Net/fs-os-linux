@@ -8,7 +8,7 @@
 //! Limit: only the transaction of `rpm` is seen. A `dnf` that is still resolving or downloading and holds no transaction yet reads
 //! as idle (the lock of `dnf` itself is not read; card).
 
-use fs_kernel_os::PackageWork;
+use fs_module_packages_system::PackageWork;
 
 use crate::packages::rpm::object::Rpm;
 

@@ -2,7 +2,7 @@
 //! its type, and a crafted name or path that passes the type comes after `--` in EVERY call of `rpm`, `dnf` and `rpmkeys`.
 use std::path::Path;
 
-use fs_kernel_os::{PackageName, PackageSystem, RepoId};
+use fs_module_packages_system::{PackageName, PackageSystem, RepoId};
 
 use crate::packages::rpm::Capability;
 use crate::packages::rpm::test_kit::Bench;
@@ -117,7 +117,10 @@ fn a_private_folder_behind_a_link_never_reaches_dnf() {
         .native
         .place(&order(&tasks, &bytes), &*bench.root)
         .unwrap_err();
-    assert_eq!(refused.kind(), fs_kernel_os::OsRefusalKind::Forbidden);
+    assert_eq!(
+        refused.kind(),
+        fs_module_packages_system::OsRefusalKind::Forbidden
+    );
     assert!(bench.as_root().is_empty());
 }
 

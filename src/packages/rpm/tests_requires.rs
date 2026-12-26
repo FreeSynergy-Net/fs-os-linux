@@ -1,6 +1,6 @@
 //! Pattern: Test Double - the requires question and the provides question over a pretended `rpm`.
-use fs_kernel_os::OsRefusalKind;
 use fs_kernel_signing::{Digest, Staged};
+use fs_module_packages_system::OsRefusalKind;
 
 use crate::packages::rpm::test_kit::Bench;
 use crate::packages::rpm::{Capability, Provision, Relation, Requirement, Requirements};

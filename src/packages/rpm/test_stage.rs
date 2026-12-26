@@ -1,12 +1,12 @@
 //! Pattern: Test Double - checked bytes for the tests: the proof is made by a verifier that always vouches, for exactly these bytes.
 use std::path::Path;
 
-use fs_kernel_os::{Order, PackageName, Version};
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::{
     Digest, Fingerprint, Purpose, Staged, Verified, Verifier, VerifyError, VerifyRequest,
 };
 use fs_kernel_types::contract_name::CheckedName;
+use fs_module_packages_system::{Order, PackageName, Version};
 
 struct Signer;
 

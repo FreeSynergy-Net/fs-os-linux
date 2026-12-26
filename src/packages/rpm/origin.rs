@@ -12,7 +12,9 @@
 //! `LC_ALL=C` (the commander sets it; rpm translates "Key ID"), bounded output. What does not parse exactly is [`Origin::Unknown`],
 //! never a guess.
 
-use fs_kernel_os::{Fingerprint, KeyId, Origin, OsRefusal, PackageName, SignatureClaim};
+use fs_module_packages_system::{
+    Fingerprint, KeyId, Origin, OsRefusal, PackageName, SignatureClaim,
+};
 
 use crate::packages::rpm::object::Rpm;
 

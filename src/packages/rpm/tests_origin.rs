@@ -1,11 +1,12 @@
 //! Pattern: Test Double - the answers of `package.origin` on this object against pretended answers of `rpm`: a v4 key id, a v6
 //! fingerprint, several signatures, instances that disagree, text that does not parse, a failing program, and the rows K13 of the kit.
-use std::sync::Arc;
 
-use fs_kernel_os::kit::{FakePlaces, check_package_origin};
-use fs_kernel_os::{Fingerprint, KeyId, Origin, PackageName, PackageSystem, SignatureClaim};
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
+use fs_module_packages_system::kit::check_package_origin;
+use fs_module_packages_system::{
+    Fingerprint, KeyId, Origin, PackageName, PackageSystem, SignatureClaim,
+};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, System};
@@ -213,11 +214,7 @@ fn the_rows_of_the_kit_hold() {
         repo: None,
     };
     let fake = Fake::new(|_, _| Err(NotStarted("not there".into())));
-    let unaskable = Rpm::with_commander(
-        std::path::Path::new("unused"),
-        Arc::new(FakePlaces::standard()),
-        Box::new(fake),
-    );
+    let unaskable = Rpm::with_commander(std::path::Path::new("unused"), Box::new(fake));
     let rows = check_package_origin(
         bench.rpm(),
         (&keyed, &recorded),

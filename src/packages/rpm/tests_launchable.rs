@@ -3,7 +3,7 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::PathBuf;
 
-use fs_kernel_os::PackageName;
+use fs_module_packages_system::PackageName;
 
 use crate::packages::rpm::launchable::find;
 

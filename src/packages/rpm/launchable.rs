@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_kernel_os::{Launch, PackageName};
+use fs_module_packages_system::{Launch, PackageName};
 
 /// Is `path` safe to start as another user than its owner: regular, executable, `owner` owns it, and neither group nor others write it.
 #[cfg(unix)]

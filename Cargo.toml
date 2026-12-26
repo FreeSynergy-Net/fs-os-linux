@@ -21,7 +21,7 @@ places = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The package sources of the system, read-only (`repo_sources`: the dnf repo files). ADDITIVE, off by default.
 sources = ["dep:fs-kernel-os", "dep:rustix"]
 # The package system `rpm` (module `packages::rpm`: rpm plus dnf, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
-rpm = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
+rpm = ["dep:fs-module-packages-system", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
 # The package system `tar-gz` (module `packages::tar_gz`: the install of a `.tar.gz` below the person's own tree; reads the archive through `fs-format-targz`, never elevates). ADDITIVE, off by default.
 tar-gz = ["dep:fs-module-packages-system", "dep:fs-kernel-types", "dep:fs-format-targz", "dep:sha2", "dep:serde", "dep:toml"]
 # The package system `deb` (module `packages::deb`: dpkg plus apt-get, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.

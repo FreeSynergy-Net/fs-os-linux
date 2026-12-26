@@ -1,14 +1,14 @@
-//! Pattern: Strategy - the format `rpm` as a `fs_kernel_os::PackageSystem`: what is installed, where a package came from, the file
+//! Pattern: Strategy - the format `rpm` as a `fs_module_packages_system::PackageSystem`: what is installed, where a package came from, the file
 //! that waits for `dnf`, the removal, whether `rpm` is at work. The batch question answers with a constant number of `rpm` calls.
 
 use std::ffi::OsStr;
 use std::path::Path;
 
-use fs_kernel_os::{
+use fs_lib_system_program::PrivateFile;
+use fs_module_packages_system::{
     Fact, Launch, Origin, OsRefusal, PackageName, PackageSystem, PackageSystemName, PackageWork,
     Prepared, Presence, RootRun, Together, Version,
 };
-use fs_lib_system_program::PrivateFile;
 
 use crate::packages::rpm::answers::states;
 use crate::packages::rpm::dnf::succeeded;

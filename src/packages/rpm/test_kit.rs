@@ -5,13 +5,12 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use fs_kernel_os::kit::FakePlaces;
-use fs_kernel_os::{
+use fs_lib_system_program::Ended;
+use fs_lib_system_program::fake::{Call, Fake};
+use fs_module_packages_system::{
     ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, PackageName, Privilege,
     ProgramOrigin, TrustedProgram,
 };
-use fs_lib_system_program::Ended;
-use fs_lib_system_program::fake::{Call, Fake};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::object::DNF;
@@ -193,9 +192,7 @@ impl Bench {
             let mut system = seen.lock().unwrap_or_else(PoisonError::into_inner);
             Ok(answer(&mut system, program, args))
         });
-        let places = Arc::new(FakePlaces::standard());
-        let mut rpm =
-            Rpm::with_commander(&tmp.path().join("files"), places, Box::new(fake.clone()));
+        let mut rpm = Rpm::with_commander(&tmp.path().join("files"), Box::new(fake.clone()));
         // the kernel proves a real file owned by root; a test has none, so the tool is made up (the origin rule still holds)
         rpm.made_up_tool = Some(TrustedProgram::made_up_for_kit(
             DNF.into(),

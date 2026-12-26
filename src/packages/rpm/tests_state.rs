@@ -1,11 +1,10 @@
 //! Pattern: Test Double - the answers of `state` on this object, the kit row for state answers, and every answer of `rpm` that must not be
 //! read as "not installed".
-use std::sync::Arc;
 
-use fs_kernel_os::kit::{FakePlaces, check_package_system};
-use fs_kernel_os::{PackageName, PackageSystem, Presence};
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
+use fs_module_packages_system::kit::check_package_system;
+use fs_module_packages_system::{PackageName, PackageSystem, Presence};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, name};
@@ -15,11 +14,7 @@ type Broken = fn(&str) -> Result<Ended, NotStarted>;
 
 fn broken_rpm(answer: Broken) -> Rpm {
     let fake = Fake::new(move |_, _| answer("package tasks is not installed\n"));
-    Rpm::with_commander(
-        std::path::Path::new("unused"),
-        Arc::new(FakePlaces::standard()),
-        Box::new(fake),
-    )
+    Rpm::with_commander(std::path::Path::new("unused"), Box::new(fake))
 }
 
 #[test]
@@ -101,7 +96,7 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     says(0, "tasks|0.1.0~rc.6\n");
     assert_eq!(
         bench.rpm().installed_version(&name()),
-        fs_kernel_os::Version::parse("0.1.0-rc.6")
+        fs_module_packages_system::Version::parse("0.1.0-rc.6")
     );
     says(0, "tasks|1.0.0\ntasks|2.0.0\n");
     assert_eq!(bench.rpm().installed_version(&name()), None);
