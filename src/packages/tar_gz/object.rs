@@ -6,8 +6,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use fs_kernel_os::{OsRefusal as Refusal, PackageSystemName, Presence, Version};
 use fs_kernel_types::contract_name::CheckedName;
+use fs_module_packages_system::{OsRefusal as Refusal, PackageSystemName, Presence, Version};
 
 use super::ledger::Replaced;
 use super::platform;

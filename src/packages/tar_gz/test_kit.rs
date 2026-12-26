@@ -1,18 +1,18 @@
-//! Pattern: Test Double - the bench of the tests of the kind `tar-gz`: the kind behind the rules of `fs_kernel_os::Native`, driven with
+//! Pattern: Test Double - the bench of the tests of the kind `tar-gz`: the kind behind the rules of `fs_module_packages_system::Native`, driven with
 //! orders over bytes whose proof a signer that always vouches made (the command door is the module's, with its own tests).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_os::{
-    ElevatedRun, Ended, Finished, Native, Order, OsRefusal, PackageName, Presence, Privilege,
-    Version,
-};
 use fs_kernel_registry::Keyed;
 use fs_kernel_signing::{
     Digest, Fingerprint, Purpose, Staged, Verified, Verifier, VerifyError, VerifyRequest,
 };
 use fs_kernel_types::contract_name::CheckedName;
+use fs_module_packages_system::{
+    ElevatedRun, Ended, Finished, Native, Order, OsRefusal, PackageName, Presence, Privilege,
+    Version,
+};
 
 use super::{RunningCheck, TarGz};
 

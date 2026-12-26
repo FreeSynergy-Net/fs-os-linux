@@ -1,11 +1,11 @@
-//! Pattern: Strategy - `tar-gz` is a kind of `fs_kernel_os::PackageSystem`: the system is the user's own tree below `root`. It keeps
+//! Pattern: Strategy - `tar-gz` is a kind of `fs_module_packages_system::PackageSystem`: the system is the user's own tree below `root`. It keeps
 //! versions side by side, so it overrides the steps a manager kind leaves to their defaults: `apply`, `kept`, `downgrade`,
-//! `settle`. The rules around them (it must have arrived, put back what was switched) are `fs_kernel_os::Native`'s. It never uses the
+//! `settle`. The rules around them (it must have arrived, put back what was switched) are `fs_module_packages_system::Native`'s. It never uses the
 //! `RootRun` it is handed: nothing here is elevated.
 
 use std::path::PathBuf;
 
-use fs_kernel_os::{
+use fs_module_packages_system::{
     Order, OsRefusal, PackageName, PackageSystem, PackageSystemName, PackageWork, Prepared,
     Presence, RootRun, Version,
 };

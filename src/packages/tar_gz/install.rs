@@ -6,7 +6,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use fs_kernel_os::{OsRefusal as Refusal, PackageName, Version};
+use fs_module_packages_system::{OsRefusal as Refusal, PackageName, Version};
 
 use super::files::collect;
 use super::judge::stray;

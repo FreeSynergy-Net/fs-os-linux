@@ -4,7 +4,7 @@
 use std::cell::Cell;
 use std::fs;
 
-use fs_kernel_os::{OsRefusalKind, PackageName, Version};
+use fs_module_packages_system::{OsRefusalKind, PackageName, Version};
 
 use super::test_kit::{Idle, raw_tar};
 use super::{ManifestStore, TarGz};

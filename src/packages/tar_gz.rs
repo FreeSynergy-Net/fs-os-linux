@@ -1,5 +1,5 @@
 //! The package system `tar-gz`: the install of a `.tar.gz` below the person's own tree. Pattern: Strategy ([`TarGz`] IS a
-//! `fs_kernel_os::PackageSystem`, named `tar-gz`).
+//! `fs_module_packages_system::PackageSystem`, named `tar-gz`).
 //!
 //! One responsibility: putting the bytes of a verified archive on the disk and taking them off again. The archive is read in memory by
 //! the format crate `fs-format-targz` (`fs_format_targz::read`: bounded, links and paths that leave the archive refused, nothing
@@ -10,7 +10,7 @@
 //!
 //! This kind NEVER elevates: it writes below the person's own tree, so no `ElevatedRun` exists here and the typed-arguments gate does not
 //! apply. No catalog, no signature decision, no commands on the PATH, no menu entries. The rules around a package system (the file is
-//! what was asked, it must have arrived, put back what was switched) are `fs_kernel_os::Native`; the command door is the module's.
+//! what was asked, it must have arrived, put back what was switched) are `fs_module_packages_system::Native`; the command door is the module's.
 #![allow(clippy::result_large_err)] // the refusal of the contract, returned as it is
 
 mod files;
