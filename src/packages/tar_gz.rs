@@ -13,9 +13,11 @@
 //! what was asked, it must have arrived, put back what was switched) are `fs_module_packages_system::Native`; the command door is the module's.
 #![allow(clippy::result_large_err)] // the refusal of the contract, returned as it is
 
+mod facts;
 mod files;
 mod install;
 mod judge;
+mod launch;
 mod ledger;
 mod manifest;
 mod object;
@@ -37,6 +39,8 @@ pub use verify::{Report, Verdict, verify};
 mod test_kit;
 #[cfg(test)]
 mod tests_cancel;
+#[cfg(test)]
+mod tests_facts;
 #[cfg(test)]
 mod tests_files;
 #[cfg(test)]
