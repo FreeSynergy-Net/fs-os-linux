@@ -21,11 +21,11 @@ places = ["dep:fs-kernel-os", "dep:fs-kernel-types", "dep:rustix"]
 # The package sources of the system, read-only (`repo_sources`: the dnf repo files). ADDITIVE, off by default.
 sources = ["dep:fs-kernel-os", "dep:rustix"]
 # The package system `rpm` (module `packages::rpm`: rpm plus dnf, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
-rpm = ["dep:fs-core-os", "dep:fs-core-value", "dep:fs-kernel-types", "dep:fs-kernel-signing", "dep:fs-lib-system-program"]
+rpm = ["dep:fs-core-os", "dep:fs-core-value", "dep:sha2", "dep:fs-lib-system-program"]
 # The package system `tar-gz` (module `packages::tar_gz`: the install of a `.tar.gz` below the person's own tree; reads the archive through `fs-format-targz`, never elevates). ADDITIVE, off by default.
-tar-gz = ["dep:fs-core-os", "dep:fs-core-value", "dep:fs-kernel-types", "dep:rustix", "dep:fs-format-targz", "dep:sha2", "dep:serde", "dep:toml"]
+tar-gz = ["dep:fs-core-os", "dep:fs-core-value", "dep:rustix", "dep:fs-format-targz", "dep:sha2", "dep:serde", "dep:toml"]
 # The package system `deb` (module `packages::deb`: dpkg plus apt-get, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
-deb = ["dep:fs-core-os", "dep:fs-core-value", "dep:fs-kernel-types", "dep:fs-lib-system-program"]
+deb = ["dep:fs-core-os", "dep:fs-core-value", "dep:fs-lib-system-program"]
 # The family Linux: link, elevation, process list and places under one name for the family picker. ADDITIVE, off by default.
 family = ["link", "privilege", "processes", "places"]
 # Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
@@ -42,8 +42,6 @@ fs-core-value = { version = "0.3.0", registry = "freesynergy", optional = true }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy", optional = true }
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
 fs-kernel-trusted-path = { version = "0.14.5", registry = "freesynergy", optional = true }
-# The proof a staged file carries (`Digest::of` measures it again before `rpm` reads it): the kind `rpm`.
-fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"], optional = true }
 # The start of a system program as the person (`rpm`, `rpmkeys`, the questions to `dnf`) and the private file handed to `dnf`: the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", optional = true }
 # The reader of the `.tar.gz` file (in memory, bounded, nothing written): the kind `tar-gz` writes the files itself.
@@ -63,12 +61,8 @@ tempfile = "3"
 # (its kit comes from the rustc cfg fs_core_os_fake, set by RUSTFLAGS in a test run)
 # The conformance rows of the package system and the fake places (the kind `rpm`).
 fs-kernel-os = { version = "0.10.0", registry = "freesynergy", features = ["kit"] }
-# `Verified::by` wants a Keyed verifier (the staged files of the tests of the kind `rpm`).
-fs-kernel-registry = { version = "0.8.7", registry = "freesynergy" }
 # The pretended commander of the tests of the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", features = ["fake"] }
-# The proof a staged archive carries in the tests of the kind `tar-gz` (`Staged::new`, measured).
-fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
 # The archives the tests of the kind `tar-gz` build.
 tar = "0.4"
 flate2 = "1"

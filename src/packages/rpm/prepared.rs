@@ -11,20 +11,21 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use fs_core_os::OsRefusal;
-use fs_kernel_signing::Digest;
+use sha2::{Digest as _, Sha256};
 
 /// The digests of the files this object wrote, by path.
 #[derive(Default)]
-pub(crate) struct Prepared(Mutex<BTreeMap<PathBuf, Digest>>);
+pub(crate) struct Prepared(Mutex<BTreeMap<PathBuf, [u8; 32]>>);
 
 impl Prepared {
-    fn map(&self) -> MutexGuard<'_, BTreeMap<PathBuf, Digest>> {
+    fn map(&self) -> MutexGuard<'_, BTreeMap<PathBuf, [u8; 32]>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// `bytes` were written to `path`.
     pub(crate) fn remember(&self, path: &Path, bytes: &[u8]) {
-        self.map().insert(path.to_owned(), Digest::of(bytes));
+        self.map()
+            .insert(path.to_owned(), Sha256::digest(bytes).into());
     }
 
     /// The file at `path` is gone.
@@ -37,12 +38,13 @@ impl Prepared {
     /// # Errors
     /// `Forbidden`: this object never wrote the file (`file-not-prepared`), or it changed since (`file-changed-since-prepared`).
     pub(crate) fn unchanged(&self, path: &Path) -> Result<(), OsRefusal> {
-        let Some(expected) = self.map().get(path).cloned() else {
+        let Some(expected) = self.map().get(path).copied() else {
             return Err(OsRefusal::forbidden("file-not-prepared"));
         };
         let changed = || OsRefusal::forbidden("file-changed-since-prepared");
         let now = std::fs::read(path).map_err(|_| changed())?;
-        if Digest::of(&now) == expected {
+        let digest: [u8; 32] = Sha256::digest(&now).into();
+        if digest == expected {
             Ok(())
         } else {
             Err(changed())
