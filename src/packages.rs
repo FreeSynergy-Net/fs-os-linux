@@ -15,6 +15,6 @@ pub mod tar_gz;
 /// The version a package tool of the system prints, as the generic `Version` of the core: a tilde (`0.1.0~rc.6`, the pre-release mark of
 /// `dpkg` and `rpm`) is read as the dash of a pre-release (`0.1.0-rc.6`); a text that is no such version is `None`, never a guess.
 #[cfg(any(feature = "deb", feature = "rpm"))]
-pub(crate) fn version_of(text: &str) -> Option<fs_core_os::Version> {
-    fs_core_os::Version::parse(&text.replace('~', "-")).ok()
+pub(crate) fn version_of(text: &str) -> Option<fs_core_value::Version> {
+    fs_core_value::Version::parse(&text.replace('~', "-")).ok()
 }

@@ -3,8 +3,8 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::PathBuf;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::PackageName;
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::rpm::launchable::find;
 

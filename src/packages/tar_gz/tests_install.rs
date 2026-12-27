@@ -1,7 +1,8 @@
 //! Pattern: Test Double - the install, the update and the way back of the kind `tar-gz` through the rules of `Native`.
 use std::fs;
 
-use fs_core_os::{Order, OsRefusalKind, Presence, Version};
+use fs_core_os::{Order, OsRefusalKind, Presence};
+use fs_core_value::Version;
 
 use super::ManifestStore;
 use super::test_kit::{

@@ -5,11 +5,11 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_core_os::CheckedName as _;
 use fs_core_os::{
-    Fingerprint, InstallScope, Origin, OsRefusal, PackageFiles, PackageName, Presence, RepoId,
-    SignatureClaim, Version,
+    Fingerprint, InstallScope, Origin, OsRefusal, PackageFiles, Presence, RepoId, SignatureClaim,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use crate::packages::tar_gz::files::within;
 use crate::packages::tar_gz::manifest::{Manifest, ManifestStore};

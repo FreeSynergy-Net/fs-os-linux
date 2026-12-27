@@ -5,8 +5,9 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{Fingerprint, Origin, PackageName, PackageSystem};
+use fs_core_os::{Fingerprint, Origin, PackageSystem};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::{Commander, Ended, NotStarted};
 
 use crate::packages::rpm::Rpm;

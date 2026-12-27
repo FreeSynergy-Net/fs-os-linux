@@ -10,9 +10,10 @@
 use std::path::Path;
 
 use fs_core_os::{
-    Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PackageName, PrivatePath, RepoId,
-    RootRun, TrustedTool, this_node,
+    Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PrivatePath, RepoId, RootRun,
+    TrustedTool, this_node,
 };
+use fs_core_value::PackageName;
 use fs_lib_system_program::Ended;
 
 use crate::packages::rpm::object::{RPMKEYS, Rpm};

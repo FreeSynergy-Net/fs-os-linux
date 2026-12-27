@@ -5,8 +5,9 @@
 //! `apt-get` reads it) is a card; until it exists the kind refuses every elevated local-file install in code (row in tests.rs). Written with AI help (Claude Sonnet 5.5).
 use std::path::{Path, PathBuf};
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{Argument, OsRefusalKind, PackageName, PackageSystem as _};
+use fs_core_os::{Argument, OsRefusalKind, PackageSystem as _};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::deb::{
     Deb, flags,

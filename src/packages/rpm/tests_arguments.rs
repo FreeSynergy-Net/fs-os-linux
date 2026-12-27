@@ -2,8 +2,9 @@
 //! its type, and a crafted name or path that passes the type comes after `--` in EVERY call of `rpm`, `dnf` and `rpmkeys`.
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{PackageName, PackageSystem, RepoId};
+use fs_core_os::{PackageSystem, RepoId};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::rpm::Capability;
 use crate::packages::rpm::test_kit::Bench;

@@ -1,7 +1,8 @@
 //! Pattern: Test Double - the sealed run: no weak dependencies, the named repositories off, and (with a pinned key) a start only
 //! while the rpm db trusts the key; a run never names a key for dnf to import.
-use fs_core_os::CheckedName as _;
-use fs_core_os::{Fingerprint, PackageName, RepoId};
+use fs_core_os::{Fingerprint, RepoId};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::rpm::dnf::KEY_GUARDS;
 use crate::packages::rpm::test_kit::Bench;

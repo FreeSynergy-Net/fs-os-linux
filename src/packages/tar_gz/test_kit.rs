@@ -4,11 +4,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_core_os::CheckedName as _;
 use fs_core_os::{
-    ElevatedRun, Ended, Fingerprint, Finished, Native, Order, OsRefusal, PackageName, Presence,
-    Privilege, Staged, Version,
+    ElevatedRun, Ended, Fingerprint, Finished, Native, Order, OsRefusal, Presence, Privilege,
+    Staged,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use super::{RunningCheck, TarGz};
 

@@ -4,8 +4,9 @@
 use std::cell::Cell;
 use std::fs;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{OsRefusalKind, PackageName, Version};
+use fs_core_os::OsRefusalKind;
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use super::test_kit::{Idle, raw_tar};
 use super::{ManifestStore, TarGz};

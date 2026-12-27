@@ -5,8 +5,9 @@
 
 use std::ffi::OsStr;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{OsRefusal as Refusal, PackageName, Prepared, RootRun, Version};
+use fs_core_os::{OsRefusal as Refusal, Prepared, RootRun};
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Ended, PrivateFile};
 
 use crate::packages::deb::kind::{Deb, READ, failed};

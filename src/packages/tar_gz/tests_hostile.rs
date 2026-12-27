@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use fs_core_os::Version;
+use fs_core_value::Version;
 
 use super::test_kit::{put, raw_tar, root_in};
 

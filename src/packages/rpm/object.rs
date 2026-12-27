@@ -5,8 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{Fingerprint, OsRefusal, PackageName, PackageSystemName, RepoId, Version};
+use fs_core_os::{Fingerprint, OsRefusal, PackageSystemName, RepoId};
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Commander, Ended, SystemCommander};
 
 pub(crate) const RPM: &str = "/usr/bin/rpm";

@@ -10,13 +10,14 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_core_os::CheckedName as _;
 #[cfg(test)]
 use fs_core_os::{Anchor, PrivatePath};
 use fs_core_os::{
-    Argument, OsRefusal as Refusal, PackageName, PackageSystem, PackageSystemName, Prepared,
-    Presence, RootRun, Together, TrustedTool, Version,
+    Argument, OsRefusal as Refusal, PackageSystem, PackageSystemName, Prepared, Presence, RootRun,
+    Together, TrustedTool,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 
 use crate::packages::deb::waiting::Waiting;

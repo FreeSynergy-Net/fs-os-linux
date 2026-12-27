@@ -5,10 +5,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{
-    ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, PackageName, Privilege,
-};
+use fs_core_os::{ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, Privilege};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
 

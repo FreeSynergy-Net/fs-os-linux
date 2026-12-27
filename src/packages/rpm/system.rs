@@ -4,11 +4,12 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
 use fs_core_os::{
-    Fact, Launch, Origin, OsRefusal, PackageName, PackageSystem, PackageSystemName, PackageWork,
-    Prepared, Presence, RootRun, Together, Version,
+    Fact, Launch, Origin, OsRefusal, PackageSystem, PackageSystemName, PackageWork, Prepared,
+    Presence, RootRun, Together,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::PrivateFile;
 
 use crate::packages::rpm::answers::states;

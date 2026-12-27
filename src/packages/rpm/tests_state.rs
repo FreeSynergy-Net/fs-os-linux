@@ -1,9 +1,10 @@
 //! Pattern: Test Double - the answers of `state` on this object, the kit row for state answers, and every answer of `rpm` that must not be
 //! read as "not installed".
 
-use fs_core_os::CheckedName as _;
 use fs_core_os::kit::check_package_system;
-use fs_core_os::{PackageName, PackageSystem, Presence};
+use fs_core_os::{PackageSystem, Presence};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
 
@@ -97,7 +98,7 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     says(0, "tasks|0.1.0~rc.6\n");
     assert_eq!(
         bench.rpm().installed_version(&name()),
-        fs_core_os::Version::parse("0.1.0-rc.6").ok()
+        fs_core_value::Version::parse("0.1.0-rc.6").ok()
     );
     says(0, "tasks|1.0.0\ntasks|2.0.0\n");
     assert_eq!(bench.rpm().installed_version(&name()), None);

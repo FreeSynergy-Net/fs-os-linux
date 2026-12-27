@@ -1,6 +1,7 @@
 //! Pattern: Test Double - checked bytes for the tests: the stage entry of the kit of `fs_core_os`, measured for exactly these bytes.
 use fs_core_os::kit;
-use fs_core_os::{Order, PackageName, Staged, Version};
+use fs_core_os::{Order, Staged};
+use fs_core_value::{PackageName, Version};
 
 /// The bytes of a pretended package are `name|version`; the stage entry is for exactly these bytes.
 pub(crate) fn staged(text: &str) -> Staged {

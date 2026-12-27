@@ -2,8 +2,9 @@
 //! file that is not what was asked never reaches `dnf`, a failing `dnf` is told, and `dnf` is elevated only as a proved system tool.
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{OsRefusalKind, PackageName};
+use fs_core_os::OsRefusalKind;
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::rpm::dnf::KEY_GUARDS;
 use crate::packages::rpm::object::DNF;

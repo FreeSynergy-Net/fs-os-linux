@@ -2,8 +2,9 @@
 //! is refused and nothing runs as root; only the sealed constructors exist outside the tests.
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{OsRefusalKind, PackageName, PackageSystem};
+use fs_core_os::{OsRefusalKind, PackageSystem};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, name};

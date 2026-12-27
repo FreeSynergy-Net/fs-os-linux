@@ -5,8 +5,9 @@
 //! the old kind, which had no marker). Written with AI help (Claude Sonnet 5.5).
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{Order, OsRefusalKind, PackageName, PackageSystem as _, Presence, Version};
+use fs_core_os::{Order, OsRefusalKind, PackageSystem as _, Presence};
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use crate::packages::deb::kind::LOCAL_FILE_REFUSED;
 use crate::packages::deb::test_kit::{Bench, name};

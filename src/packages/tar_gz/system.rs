@@ -5,11 +5,12 @@
 
 use std::path::PathBuf;
 
-use fs_core_os::CheckedName as _;
 use fs_core_os::{
-    Launch, Order, Origin, OsRefusal, PackageFiles, PackageName, PackageSystem, PackageSystemName,
-    PackageWork, Prepared, Presence, RootRun, Version,
+    Launch, Order, Origin, OsRefusal, PackageFiles, PackageSystem, PackageSystemName, PackageWork,
+    Prepared, Presence, RootRun,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use super::files::collect;
 use super::judge::stray;

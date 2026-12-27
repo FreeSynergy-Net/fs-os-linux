@@ -7,8 +7,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{OsRefusal, PackageName, Presence};
+use fs_core_os::{OsRefusal, Presence};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::Ended;
 
 /// The sentence of `rpm` for a name that is not installed (it is started with `LC_ALL=C`).

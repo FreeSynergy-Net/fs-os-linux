@@ -4,7 +4,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_core_os::{Native, OsRefusalKind, Version};
+use fs_core_os::{Native, OsRefusalKind};
+use fs_core_value::Version;
 
 use super::test_kit::{Agrees, Busy, Idle, bytes, name, put, tar_gz};
 use super::{ManifestStore, RemoveError, TarGz, remove};

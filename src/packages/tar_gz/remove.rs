@@ -5,8 +5,8 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::PackageName;
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 /// Pattern: Strategy - asks the system whether a program is running. Handed to the object from outside.
 pub trait RunningCheck: Sync + Send {

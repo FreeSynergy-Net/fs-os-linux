@@ -6,8 +6,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use fs_core_os::CheckedName as _;
-use fs_core_os::{OsRefusal as Refusal, PackageName, Version};
+use fs_core_os::OsRefusal as Refusal;
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
 
 use super::files::collect;
 use super::judge::stray;

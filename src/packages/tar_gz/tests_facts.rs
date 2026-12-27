@@ -1,7 +1,8 @@
 //! What the kind says about an installed package: the answers of the record (files, origin, launch), and no kept version before a
 //! second install. Moved with the facts from the own-files kind of the module repo. Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_os::{Origin, PackageSystem, Version};
+use fs_core_os::{Origin, PackageSystem};
+use fs_core_value::Version;
 
 use crate::packages::tar_gz::object::TarGz;
 use crate::packages::tar_gz::test_kit::{Idle, bytes, name, put};

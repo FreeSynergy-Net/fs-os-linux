@@ -6,7 +6,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use fs_core_os::{OsRefusal as Refusal, PackageSystemName, Presence, Version};
+use fs_core_os::{OsRefusal as Refusal, PackageSystemName, Presence};
+use fs_core_value::Version;
 
 use super::ledger::Replaced;
 use super::platform;
