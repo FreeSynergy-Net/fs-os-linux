@@ -57,7 +57,7 @@ impl TarGz {
     ) -> Result<(), Refusal> {
         stopped(stop).map_err(|error| told(&error))?;
         let name = name.as_str();
-        let destination = self.dir(name, &version);
+        let destination = self.dir(name, version);
         let new = !destination.is_dir();
         // Unpack beside the target and rename: a half-unpacked version never exists under its name.
         let beside = destination.with_extension(format!("tmp{}", std::process::id()));
