@@ -96,10 +96,19 @@ fn only_a_regular_file_of_the_private_place_is_handed_to_apt() {
 #[test]
 fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
     for text in ["tasks.deb", "Tasks.DEB", "tasks.rpm", "tasks.tar.gz"] {
-        assert!(PackageName::parse(text).is_err(), "{text}");
+        // the one refusal of the value crate for a name that ends like a package file
+        assert_eq!(
+            PackageName::parse(text).unwrap_err(),
+            fs_core_value::ValueProblem::NotInList,
+            "{text}"
+        );
     }
     for text in ["-tasks", ".tasks", "a/b", "../x", "a b"] {
-        assert!(PackageName::parse(text).ok().is_none(), "{text}");
+        assert_eq!(
+            PackageName::parse(text).unwrap_err(),
+            fs_core_value::ValueProblem::Character,
+            "{text}"
+        );
     }
     // the control file of a package can name it so: it is refused as unreadable, before apt is asked
     let bench = Bench::new();
