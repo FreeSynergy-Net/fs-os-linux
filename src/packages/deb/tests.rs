@@ -7,13 +7,12 @@ use std::path::Path;
 
 use fs_core_os::{Order, OsRefusalKind, PackageName, PackageSystem as _, Presence, Version};
 
+use crate::packages::deb::kind::LOCAL_FILE_REFUSED;
 use crate::packages::deb::test_kit::{Bench, name};
 use fs_core_os::kit::staged;
 
-const BEFORE_FILES: [&str; 4] = ["install", "-y", "--no-remove", "--"];
-
 #[test]
-fn the_files_of_a_transaction_are_one_run_as_root() {
+fn a_transaction_of_local_files_is_refused_in_code_and_nothing_runs_as_root() {
     let bench = Bench::new();
     let (tasks, notes) = (name(), PackageName::new("notes").unwrap());
     let (a, b) = (staged(b"tasks|1.0.0"), staged(b"notes|1.0.0"));
@@ -22,39 +21,26 @@ fn the_files_of_a_transaction_are_one_run_as_root() {
         Order::new(&tasks, one, &a, ""),
         Order::new(&notes, one, &b, ""),
     ];
-    assert_eq!(
-        bench.object.commit(&orders, bench.privilege()).unwrap(),
-        "tasks=1.0.0 notes=1.0.0"
-    );
-    let runs = bench.as_root();
-    assert_eq!(runs.len(), 1);
-    assert_eq!(runs[0].program, "/usr/bin/apt-get");
-    assert_eq!(runs[0].args[..4], BEFORE_FILES);
-    assert_eq!(runs[0].args.len(), 4 + 2);
+    let refused = bench.object.commit(&orders, bench.privilege()).unwrap_err();
+    assert_eq!(refused.kind(), OsRefusalKind::Forbidden);
+    assert_eq!(refused.detail(), LOCAL_FILE_REFUSED);
+    assert!(bench.as_root().is_empty());
     assert!(bench.clean());
 }
 
 #[test]
-fn the_file_is_asked_and_handed_to_apt_as_the_one_elevated_command_and_removed_afterwards() {
+fn the_file_is_asked_but_never_handed_to_apt_and_is_removed_afterwards() {
     let bench = Bench::new();
-    assert_eq!(bench.place("tasks|1.0.0"), Ok(()));
+    assert_eq!(bench.place("tasks|1.0.0"), Err(LOCAL_FILE_REFUSED.into()));
     let calls = bench.calls();
-    // the state is asked first, then the file (the order of the rules of `Native`)
+    // the file was read as the person (`dpkg-deb -f`) and was what was asked; the install of it as root is refused in code
     let asked = calls
         .iter()
         .find(|c| c.program == "/usr/bin/dpkg-deb")
         .expect("the file was asked");
     assert_eq!(asked.args[0], "-f");
     assert_eq!(asked.args[2..], ["Package", "Version"]);
-    let run = &bench.as_root()[0];
-    assert_eq!(run.program, "/usr/bin/apt-get");
-    assert_eq!(run.args[..4], BEFORE_FILES);
-    assert_eq!(run.args.len(), 5);
-    let file = Path::new(&run.args[4]);
-    assert!(file.is_absolute() && file.extension() == Some("deb".as_ref()));
-    assert_eq!(asked.args[1], run.args[4]);
-    assert_eq!(run.file.as_deref(), Some(&b"tasks|1.0.0"[..]));
-    // the program of every start is a constant: nothing else ran as root
+    assert!(bench.as_root().is_empty());
     assert!(calls.iter().all(|c| c.program != "/usr/bin/pkexec"));
     assert!(bench.clean());
 }
@@ -62,7 +48,12 @@ fn the_file_is_asked_and_handed_to_apt_as_the_one_elevated_command_and_removed_a
 #[test]
 fn the_version_of_a_file_counts_without_epoch_and_revision() {
     for file in ["tasks|1.0.0-1", "tasks|2:1.0.0-0ubuntu3", "tasks|1:1.0.0"] {
-        assert_eq!(Bench::new().place(file), Ok(()), "{file}");
+        // the version counts (the file is what was asked), so the only refusal left is the one of the local-file install
+        assert_eq!(
+            Bench::new().place(file),
+            Err(LOCAL_FILE_REFUSED.into()),
+            "{file}"
+        );
     }
     let bench = Bench::new();
     let said = |out: &str| bench.set(|s| s.file = Some((0, out.into())));
@@ -99,10 +90,14 @@ fn a_file_that_cannot_be_read_never_reaches_apt() {
 }
 
 #[test]
-fn a_failing_apt_is_reported_and_leaves_no_file() {
+fn a_failing_apt_is_reported_on_removal() {
     let bench = Bench::new();
-    bench.set(|s| s.root = 126);
-    assert_eq!(bench.place("tasks|1.0.0"), Err("apt-get failed".into()));
+    bench.set(|s| {
+        s.installed.insert("tasks".into(), "1.0.0".into());
+        s.root = 126;
+    });
+    let refused = bench.object.remove(&name(), bench.privilege()).unwrap_err();
+    assert_eq!(refused.detail(), "apt-get failed");
     assert!(bench.clean());
 }
 

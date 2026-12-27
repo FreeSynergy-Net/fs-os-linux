@@ -19,6 +19,9 @@ use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 use crate::packages::deb::waiting::Waiting;
 use crate::packages::deb::{flags, tool};
 
+/// The detail of the refusal of every elevated install of a local file.
+pub(crate) const LOCAL_FILE_REFUSED: &str = "local-file-needs-root-owned-copy";
+
 pub(crate) fn failed(detail: &str) -> Refusal {
     Refusal::failed(detail)
 }
@@ -89,9 +92,17 @@ impl Deb {
     }
 
     /// ONE run of `apt-get` for all `files`: one transaction of the system, one confirmation.
-    pub(crate) fn install_files(&self, files: &[&Path], root: RootRun<'_>) -> Result<(), Refusal> {
-        let arguments = self.install_arguments(files)?;
-        tool::run(self.apt_tool()?, arguments, root)
+    ///
+    /// Refused in code, always: `apt-get` and `dpkg` check no signature of a local file, and the file lies in the person's private
+    /// place, so a process of the same user could swap it between our check and the root read. Until root installs a ROOT-OWNED copy
+    /// of exactly the `Staged` bytes with the digest checked again as root (card in the CHECKLIST), no local file is installed
+    /// elevated by this kind.
+    pub(crate) fn install_files(
+        &self,
+        _files: &[&Path],
+        _root: RootRun<'_>,
+    ) -> Result<(), Refusal> {
+        Err(Refusal::forbidden(LOCAL_FILE_REFUSED))
     }
 
     /// The arguments of the removal of `name`: the reviewed flags, `--`, the name (a plain name, never a file).

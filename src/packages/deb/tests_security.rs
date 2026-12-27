@@ -2,7 +2,7 @@
 //! lists as constants of the kind, and every ending of an elevated run that is not a success.
 //!
 //! Pattern: Specification rows - new in this crate, over the rows of the old kind. K9 (a root-owned staging copy re-measured before
-//! `apt-get` reads it) is a card, not a row: see the CHECKLIST. Written with AI help (Claude Sonnet 5.5).
+//! `apt-get` reads it) is a card; until it exists the kind refuses every elevated local-file install in code (row in tests.rs). Written with AI help (Claude Sonnet 5.5).
 use std::path::{Path, PathBuf};
 
 use fs_core_os::{Argument, OsRefusalKind, PackageName, PackageNameRefusal, PackageSystem as _};
@@ -111,9 +111,14 @@ fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
 }
 
 #[test]
-fn what_apt_received_is_typed_flags_marker_then_the_file_or_the_name() {
+fn what_apt_received_is_typed_flags_marker_then_the_name_and_a_local_file_never_arrives() {
     let bench = Bench::new();
-    bench.place("tasks|1.0.0").unwrap();
+    assert!(bench.place("tasks|1.0.0").is_err());
+    assert!(bench.as_root().is_empty());
+    bench.set(|s| {
+        s.installed.insert("tasks".into(), "1.0.0".into());
+    });
+    bench.object.remove(&name(), bench.privilege()).unwrap();
     let kinds = |ran: &fs_core_os::kit::Ran| -> Vec<&'static str> {
         ran.typed
             .iter()
@@ -128,23 +133,19 @@ fn what_apt_received_is_typed_flags_marker_then_the_file_or_the_name() {
     };
     assert_eq!(
         kinds(&bench.as_root()[0]),
-        ["flag", "flag", "flag", "marker", "file"]
-    );
-    bench.object.remove(&name(), bench.privilege()).unwrap();
-    assert_eq!(
-        kinds(&bench.as_root()[1]),
         ["flag", "flag", "marker", "package"]
     );
 }
 
 #[test]
-fn a_run_that_timed_out_or_failed_is_refused_and_leaves_no_file() {
+fn a_run_that_timed_out_or_failed_is_refused_on_removal_and_leaves_no_file() {
     let bench = Bench::new();
-    bench.set(|s| s.timeout = true);
-    assert_eq!(
-        bench.place("tasks|1.0.0"),
-        Err("apt-get did not end".into())
-    );
+    bench.set(|s| {
+        s.installed.insert("tasks".into(), "1.0.0".into());
+        s.timeout = true;
+    });
+    let refused = bench.object.remove(&name(), bench.privilege()).unwrap_err();
+    assert_eq!(refused.detail(), "apt-get did not end");
     assert!(bench.clean());
 }
 
