@@ -10,9 +10,11 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+#[cfg(test)]
+use fs_core_os::{Anchor, PrivatePath};
 use fs_core_os::{
-    Anchor, Argument, OsRefusal as Refusal, PackageName, PackageSystem, PackageSystemName,
-    Prepared, Presence, PrivatePath, RootRun, Together, TrustedTool, Version,
+    Argument, OsRefusal as Refusal, PackageName, PackageSystem, PackageSystemName, Prepared,
+    Presence, RootRun, Together, TrustedTool, Version,
 };
 use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 
@@ -81,7 +83,8 @@ impl Deb {
         self.commander.run(program, args).map_err(|e| failed(&e.0))
     }
 
-    /// The arguments of ONE install of `files`: the reviewed flags, `--`, then each file, which must be a regular file of the private place.
+    /// The arguments of ONE install of `files` (rows only until the root-owned copy exists, see [`Deb::install_files`]): the reviewed flags, `--`, then each file, which must be a regular file of the private place.
+    #[cfg(test)]
     pub(crate) fn install_arguments(&self, files: &[&Path]) -> Result<Vec<Argument>, Refusal> {
         let place = Anchor::new(&self.dir).map_err(|e| Refusal::forbidden(&e.to_string()))?;
         let mut arguments = flags::before_positionals(&flags::INSTALL);
@@ -97,11 +100,7 @@ impl Deb {
     /// place, so a process of the same user could swap it between our check and the root read. Until root installs a ROOT-OWNED copy
     /// of exactly the `Staged` bytes with the digest checked again as root (card in the CHECKLIST), no local file is installed
     /// elevated by this kind.
-    pub(crate) fn install_files(
-        &self,
-        _files: &[&Path],
-        _root: RootRun<'_>,
-    ) -> Result<(), Refusal> {
+    pub(crate) fn install_files(_files: &[&Path], _root: RootRun<'_>) -> Result<(), Refusal> {
         Err(Refusal::forbidden(LOCAL_FILE_REFUSED))
     }
 
@@ -136,7 +135,7 @@ impl Deb {
 impl Together for Deb {
     fn install(&self, files: &[&OsStr], root: RootRun<'_>) -> Result<(), Refusal> {
         let files: Vec<&Path> = files.iter().copied().map(Path::new).collect();
-        self.install_files(&files, root)
+        Self::install_files(&files, root)
     }
 }
 

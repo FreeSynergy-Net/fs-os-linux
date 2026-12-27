@@ -55,7 +55,7 @@ impl Prepared for Waiting<'_> {
 
     /// `apt-get` treats an argument that contains a `/` as a file; the private file has an absolute path and stands after `--`.
     fn install(&self, root: RootRun<'_>) -> Result<(), Refusal> {
-        self.of.install_files(&[self.file.path()], root)
+        Deb::install_files(&[self.file.path()], root)
     }
 
     fn operand(&self) -> Option<&OsStr> {
