@@ -3,10 +3,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_types::contract_name::CheckedName;
+use fs_core_os::kit::{FakePackageSystem, check_package_work, check_prepared_drop};
+use fs_core_os::{PackageName, PackageSystem, PackageSystemName, PackageWork};
 use fs_lib_system_program::fake::Fake;
-use fs_module_packages_system::kit::{FakePackageSystem, check_package_work, check_prepared_drop};
-use fs_module_packages_system::{PackageName, PackageSystem, PackageSystemName, PackageWork};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::Bench;

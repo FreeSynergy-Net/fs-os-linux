@@ -2,7 +2,7 @@
 //! is refused and nothing runs as root; only the sealed constructors exist outside the tests.
 use std::path::Path;
 
-use fs_module_packages_system::{OsRefusalKind, PackageName, PackageSystem};
+use fs_core_os::{OsRefusalKind, PackageName, PackageSystem};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, name};
@@ -70,7 +70,7 @@ fn no_constructor_outside_the_tests_builds_an_unsealed_object() {
     let dir = Path::new("/nowhere");
     let sealed = Rpm::sealed(dir, &["channel"]).expect("a plain id");
     assert!(sealed.sealed.is_some() && sealed.trusted.is_none());
-    let key = fs_module_packages_system::Fingerprint::parse(&"a".repeat(40)).expect("a pin");
+    let key = fs_core_os::Fingerprint::parse(&"a".repeat(40)).expect("a pin");
     let trusting = Rpm::sealed_trusting(dir, &[], key).expect("no ids");
     assert!(trusting.sealed.is_some() && trusting.trusted.is_some());
 }

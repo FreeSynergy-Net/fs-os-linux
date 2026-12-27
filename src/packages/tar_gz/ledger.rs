@@ -6,7 +6,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::{OsRefusal as Refusal, Version};
+use fs_core_os::{OsRefusal as Refusal, Version};
 
 use super::files::record_install;
 use super::manifest::{Manifest, ManifestStore, StoreError};

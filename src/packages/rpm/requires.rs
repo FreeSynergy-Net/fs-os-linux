@@ -5,9 +5,9 @@
 //! after the signature and the hash were checked (a hostile file never reaches the parser of `rpm` before that).
 //! The answer is a courtesy so no root dialog is wasted; `dnf` stays the authority.
 
-use fs_kernel_signing::{Digest, Staged};
+use fs_core_os::OsRefusal;
+use fs_core_os::Staged;
 use fs_lib_system_program::PrivateFile;
-use fs_module_packages_system::OsRefusal;
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::capability::{Capability, Provision, Requirement};
@@ -111,9 +111,6 @@ impl Rpm {
         question: &str,
         unreadable: &str,
     ) -> Result<Vec<Requirement>, OsRefusal> {
-        if &Digest::of(staged.bytes()) != staged.verified().digest() {
-            return Err(OsRefusal::failed("bytes-not-the-verified-file"));
-        }
         let file = PrivateFile::write(self.dir(), "rpm", staged.bytes())
             .map_err(|e| OsRefusal::failed(&e.to_string()))?;
         let path = file

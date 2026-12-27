@@ -1,29 +1,21 @@
 //! Pattern: Strategy - the runs of `dnf` and `rpmkeys`: the person's questions (the pinned key, the repositories) and the one
 //! elevated command of a write step.
 //!
-//! The elevated run goes through the `RootRun` the rules around a package system hand in (`fs_module_packages_system::Native`): `dnf` is proved
-//! a tool of the system first (`fs_module_packages_system::trust_system_tool`: on the closed list of this family, owned by root at every level,
+//! The elevated run goes through the `RootRun` the rules around a package system hand in (`fs_core_os::Native`): `dnf` is proved
+//! a tool of the system first (the node's `trusted_program().trust_tool`: on its compiled list, owned by root at every level,
 //! no link), the host's `Privilege` asks the person EVERY time. This file never starts `pkexec` itself. Every argument of the
 //! elevated run is typed (`Argument`): the words of this file, the package name, the files of the private folder; the names and
 //! files come after `--`.
 
 use std::path::Path;
 
-use fs_lib_system_program::Ended;
-use fs_module_packages_system::{
+use fs_core_os::{
     Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PackageName, PrivatePath, RootRun,
-    TrustedProgram, trust_system_tool,
+    TrustedTool, this_node,
 };
+use fs_lib_system_program::Ended;
 
-use crate::packages::rpm::object::{DNF, RPMKEYS, Rpm};
-
-/// The place of the tools of this kind: a constant, never a setting.
-const TOOLS: &str = "/usr/bin";
-
-/// The closed list of elevatable tools: exactly the real file of `dnf` (`/usr/bin/dnf` is a link, which the proof refuses), a constant of this kind.
-fn elevatable() -> Vec<std::path::PathBuf> {
-    vec![std::path::PathBuf::from(DNF)]
-}
+use crate::packages::rpm::object::{RPMKEYS, Rpm};
 
 /// What makes `-y` unable to import a key (measured 2026-12-21, dnf5 5.4.10, root, packages signed by a key unknown to the rpm
 /// db): with the default `-y` imports the key a repository names in `gpgkey` and installs; with an empty `gpgkey` list for every
@@ -108,21 +100,19 @@ impl Rpm {
         Ok(options)
     }
 
-    /// The proof of `dnf`: the kernel walks the real file (on the closed list of this family, below a tools place, no link, owned
-    /// by root at every level).
-    fn dnf_tool(&self) -> Result<TrustedProgram, OsRefusal> {
-        let tools = Anchor::new(TOOLS)
-            .map(|anchor| vec![anchor])
-            .map_err(|e| OsRefusal::cannot_prove(&e.to_string()))?;
-        trust_system_tool(&tools, &elevatable(), &self.dnf)
-            .map_err(|refused| OsRefusal::forbidden(&refused.to_string()))
+    /// The proof of `dnf`: the node judges the real file by handle (on its compiled list, below the system floor, no link, owned by root).
+    fn dnf_tool(&self) -> Result<TrustedTool, OsRefusal> {
+        this_node()
+            .trusted_program()
+            .trust_tool(&self.dnf)
+            .map_err(|refused| OsRefusal::forbidden(refused.code()))
     }
 
     /// The elevated run of `dnf` with `arguments`; only a proved tool with the identity of its checked file is ever elevated.
     pub(crate) fn elevated(&self, arguments: Vec<Argument>) -> Result<ElevatedRun, OsRefusal> {
         #[cfg(test)]
-        if let Some(tool) = &self.made_up_tool {
-            return ElevatedRun::made_up_for_kit(tool.clone(), arguments);
+        if let Some(path) = &self.made_up_tool {
+            return ElevatedRun::new(TrustedTool::made_up_for_kit(path), arguments);
         }
         ElevatedRun::new(self.dnf_tool()?, arguments)
     }

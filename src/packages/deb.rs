@@ -1,4 +1,4 @@
-//! The package kind `deb`. Pattern: Strategy ([`Deb`] is a kind of `fs_module_packages_system::PackageSystem`, name `deb`).
+//! The package kind `deb`. Pattern: Strategy ([`Deb`] is a kind of `fs_core_os::PackageSystem`, name `deb`).
 //!
 //! One responsibility: the format. Ask `dpkg` what is installed, what a file holds and which package a path belongs to, hand
 //! the file to `apt-get`, remove a package again. The person confirms root themselves; we never see a password. The rules around a

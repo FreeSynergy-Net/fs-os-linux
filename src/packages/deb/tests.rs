@@ -5,12 +5,10 @@
 //! the old kind, which had no marker). Written with AI help (Claude Sonnet 5.5).
 use std::path::Path;
 
-use fs_module_packages_system::{
-    Order, OsRefusalKind, PackageName, PackageSystem as _, Presence, Version,
-};
+use fs_core_os::{Order, OsRefusalKind, PackageName, PackageSystem as _, Presence, Version};
 
 use crate::packages::deb::test_kit::{Bench, name};
-use fs_module_packages_system::kit::staged;
+use fs_core_os::kit::staged;
 
 const BEFORE_FILES: [&str; 4] = ["install", "-y", "--no-remove", "--"];
 

@@ -5,12 +5,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use fs_core_os::{
+    ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, PackageName, Privilege,
+};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_module_packages_system::{
-    ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, PackageName, Privilege,
-    ProgramOrigin, TrustedProgram,
-};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::object::DNF;
@@ -147,7 +146,7 @@ impl Privilege for Root {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(Run {
-                program: run.program().path().to_owned(),
+                program: run.program().identity().path().to_owned(),
                 args: args.clone(),
                 file,
             });
@@ -194,10 +193,7 @@ impl Bench {
         });
         let mut rpm = Rpm::with_commander(&tmp.path().join("files"), Box::new(fake.clone()));
         // the kernel proves a real file owned by root; a test has none, so the tool is made up (the origin rule still holds)
-        rpm.made_up_tool = Some(TrustedProgram::made_up_for_kit(
-            DNF.into(),
-            ProgramOrigin::SystemTool,
-        ));
+        rpm.made_up_tool = Some(DNF.into());
         let root = Arc::new(Root {
             system: Arc::clone(&system),
             runs: Mutex::default(),

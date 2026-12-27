@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::{
+use fs_core_os::{
     Fingerprint, InstallScope, Origin, OsRefusal, PackageFiles, PackageName, Presence, RepoId,
     SignatureClaim, Version,
 };
@@ -77,7 +77,7 @@ impl TarGz {
     pub(crate) fn origin_of(&self, name: &PackageName) -> Result<Origin, OsRefusal> {
         let version = match self.active_version(name.as_str()) {
             Ok(version) => version,
-            Err(e) if e.kind() == fs_module_packages_system::OsRefusalKind::NotFound => {
+            Err(e) if e.kind() == fs_core_os::OsRefusalKind::NotFound => {
                 return Ok(Origin::Unknown);
             }
             Err(e) => return Err(e),

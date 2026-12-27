@@ -1,6 +1,6 @@
 //! Pattern: Test Double - the requires question and the provides question over a pretended `rpm`.
-use fs_kernel_signing::{Digest, Staged};
-use fs_module_packages_system::OsRefusalKind;
+use fs_core_os::OsRefusalKind;
+use fs_core_os::Staged;
 
 use crate::packages::rpm::test_kit::Bench;
 use crate::packages::rpm::{Capability, Provision, Relation, Requirement, Requirements};
@@ -71,9 +71,15 @@ fn a_broken_answer_is_a_refusal_never_an_empty_list() {
 
 #[test]
 fn bytes_that_are_not_the_verified_file_cannot_even_be_staged() {
-    // 0.7.0: the stage itself refuses other bytes under a proof, so the question can never be asked of them.
-    let proof = crate::packages::rpm::test_stage::proof(&Digest::of(b"something else"));
-    assert!(Staged::new(proof, b"tasks|1.0.0".to_vec()).is_err());
+    // the stage itself refuses other bytes than the digest names, so the question can never be asked of them.
+    assert!(
+        Staged::new(
+            b"tasks|1.0.0".to_vec(),
+            &[0; 32],
+            fs_core_os::Fingerprint::parse(&"0".repeat(40)).expect("a fingerprint")
+        )
+        .is_err()
+    );
 }
 
 #[test]

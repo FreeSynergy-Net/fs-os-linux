@@ -1,37 +1,15 @@
-//! Pattern: Test Double - the bench of the tests of the kind `tar-gz`: the kind behind the rules of `fs_module_packages_system::Native`, driven with
+//! Pattern: Test Double - the bench of the tests of the kind `tar-gz`: the kind behind the rules of `fs_core_os::Native`, driven with
 //! orders over bytes whose proof a signer that always vouches made (the command door is the module's, with its own tests).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_registry::Keyed;
-use fs_kernel_signing::{
-    Digest, Fingerprint, Purpose, Staged, Verified, Verifier, VerifyError, VerifyRequest,
-};
-use fs_kernel_types::contract_name::CheckedName;
-use fs_module_packages_system::{
-    ElevatedRun, Ended, Finished, Native, Order, OsRefusal, PackageName, Presence, Privilege,
-    Version,
+use fs_core_os::{
+    ElevatedRun, Ended, Fingerprint, Finished, Native, Order, OsRefusal, PackageName, Presence,
+    Privilege, Staged, Version,
 };
 
 use super::{RunningCheck, TarGz};
-
-/// The signer of the tests: it vouches for every digest.
-struct Signer;
-
-#[allow(clippy::unnecessary_literal_bound)] // the signature of the trait is fixed
-impl Keyed for Signer {
-    fn key(&self) -> &str {
-        "conformance"
-    }
-}
-
-impl Verifier for Signer {
-    fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
-        Verified::by(self, request.purpose, request.digest.clone(), fingerprint())
-            .ok_or(VerifyError::Missing)
-    }
-}
 
 /// The host's privilege: the person always agrees (a tar.gz never uses it).
 pub(crate) struct Agrees;
@@ -42,26 +20,14 @@ impl Privilege for Agrees {
     }
 }
 
-/// The fingerprint of every proof the test signer hands out.
+/// The fingerprint the kit's stage entries carry.
 pub(crate) fn fingerprint() -> Fingerprint {
     Fingerprint::parse(&"0".repeat(40)).expect("a fingerprint")
 }
 
-/// The proof of the test signer for `bytes`.
-fn proof(bytes: &[u8]) -> Verified {
-    let purpose = Purpose::parse("package").expect("a purpose");
-    Signer
-        .verify(&VerifyRequest::new(
-            Path::new("test"),
-            &Digest::of(bytes),
-            &purpose,
-        ))
-        .expect("the test signer vouches")
-}
-
-/// A stage entry for exactly these bytes.
+/// A stage entry for exactly these bytes (the kit's, signed by the test fingerprint).
 pub(crate) fn staged(bytes: &[u8]) -> Staged {
-    Staged::new(proof(bytes), bytes.to_vec()).expect("the hash of these bytes")
+    fs_core_os::kit::staged(bytes)
 }
 
 /// A checked package name.

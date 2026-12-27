@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::{Launch, OsRefusal, OsRefusalKind, PackageName};
+use fs_core_os::{Launch, OsRefusal, OsRefusalKind, PackageName};
 
 use crate::packages::tar_gz::facts::paths_of;
 use crate::packages::tar_gz::files::plain_relative;

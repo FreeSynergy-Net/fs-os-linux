@@ -1,12 +1,10 @@
 //! Pattern: Test Double - the answers of `package.origin` on this object against pretended answers of `rpm`: a v4 key id, a v6
 //! fingerprint, several signatures, instances that disagree, text that does not parse, a failing program, and the rows K13 of the kit.
 
+use fs_core_os::kit::check_package_origin;
+use fs_core_os::{Fingerprint, KeyId, Origin, PackageName, PackageSystem, SignatureClaim};
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
-use fs_module_packages_system::kit::check_package_origin;
-use fs_module_packages_system::{
-    Fingerprint, KeyId, Origin, PackageName, PackageSystem, SignatureClaim,
-};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, System};

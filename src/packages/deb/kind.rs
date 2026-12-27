@@ -10,12 +10,11 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_kernel_types::contract_name::CheckedName as _;
-use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
-use fs_module_packages_system::{
+use fs_core_os::{
     Anchor, Argument, OsRefusal as Refusal, PackageName, PackageSystem, PackageSystemName,
-    Prepared, Presence, PrivatePath, RootRun, Together, TrustedProgram, Version,
+    Prepared, Presence, PrivatePath, RootRun, Together, TrustedTool, Version,
 };
+use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 
 use crate::packages::deb::waiting::Waiting;
 use crate::packages::deb::{flags, tool};
@@ -38,7 +37,7 @@ pub struct Deb {
     pub(crate) commander: Box<dyn Commander>,
     /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
     #[cfg(test)]
-    pub(crate) made_up_tool: Option<TrustedProgram>,
+    pub(crate) made_up_tool: Option<std::path::PathBuf>,
 }
 
 impl std::fmt::Debug for Deb {
@@ -67,10 +66,10 @@ impl Deb {
 
     // `self` carries the made-up tool of a test only
     #[cfg_attr(not(test), allow(clippy::unused_self))]
-    fn apt_tool(&self) -> Result<TrustedProgram, Refusal> {
+    fn apt_tool(&self) -> Result<TrustedTool, Refusal> {
         #[cfg(test)]
-        if let Some(tool) = &self.made_up_tool {
-            return Ok(tool.clone());
+        if let Some(path) = &self.made_up_tool {
+            return Ok(TrustedTool::made_up_for_kit(path));
         }
         tool::prove()
     }

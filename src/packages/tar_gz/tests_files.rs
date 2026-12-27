@@ -5,7 +5,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fs_module_packages_system::Version;
+use fs_core_os::Version;
 
 use super::test_kit::{bytes, put, root_in};
 use super::{ManifestStore, Verdict, owner, record_install, verify};

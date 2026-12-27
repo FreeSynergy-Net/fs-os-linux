@@ -8,12 +8,10 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use fs_core_os::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
+use fs_core_os::{Native, Order, PackageName, Privilege, Version};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_module_packages_system::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
-use fs_module_packages_system::{
-    Native, Order, PackageName, Privilege, ProgramOrigin, TrustedProgram, Version,
-};
 
 use crate::packages::deb::Deb;
 
@@ -95,10 +93,7 @@ impl Bench {
         let seen = Arc::clone(&system);
         let fake = Fake::new(move |program, args| Ok(answer(&seen.lock().unwrap(), program, args)));
         let mut deb = Deb::with_commander(&files, Box::new(fake.clone()));
-        deb.made_up_tool = Some(TrustedProgram::made_up_for_kit(
-            "/usr/bin/apt-get".into(),
-            ProgramOrigin::SystemTool,
-        ));
+        deb.made_up_tool = Some("/usr/bin/apt-get".into());
         let changed = Arc::clone(&system);
         let host = Agreeing::new(move |args| change(&changed, args));
         Self {
