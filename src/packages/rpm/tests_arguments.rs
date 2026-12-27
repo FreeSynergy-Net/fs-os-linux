@@ -2,6 +2,7 @@
 //! its type, and a crafted name or path that passes the type comes after `--` in EVERY call of `rpm`, `dnf` and `rpmkeys`.
 use std::path::Path;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{PackageName, PackageSystem, RepoId};
 
 use crate::packages::rpm::Capability;
@@ -24,7 +25,7 @@ fn behind_the_end_of_options(args: &[String], word: &str) {
 #[test]
 fn a_name_like_an_option_is_refused_by_every_type() {
     for bad in ["-qa", "--all", "-y"] {
-        assert!(PackageName::new(bad).is_none(), "{bad}");
+        assert!(PackageName::parse(bad).ok().is_none(), "{bad}");
         assert!(Capability::parse(bad).is_none(), "{bad}");
         assert_eq!(RepoId::parse(bad), None, "{bad}");
     }
@@ -33,7 +34,7 @@ fn a_name_like_an_option_is_refused_by_every_type() {
 #[test]
 fn a_crafted_name_comes_after_the_end_of_options_in_every_question_of_rpm() {
     let bench = Bench::new();
-    let crafted = PackageName::new(CRAFTED).expect("the type takes it");
+    let crafted = PackageName::parse(CRAFTED).expect("the type takes it");
     bench.set(|s| {
         s.installed.insert(CRAFTED.into(), "1.0.0".into());
         s.listing = (0, "/usr/bin/qa--all\n".into());
@@ -67,7 +68,7 @@ fn the_files_of_a_question_and_of_dnf_come_after_the_end_of_options() {
     let bytes = staged("tasks|1.0.0");
     let _ = bench.rpm().requirements_of(&bytes);
     let _ = bench.rpm().provides_of(&bytes);
-    let tasks = PackageName::new("tasks").expect("a name");
+    let tasks = PackageName::parse("tasks").expect("a name");
     assert!(
         bench
             .native
@@ -93,7 +94,7 @@ fn the_files_of_a_question_and_of_dnf_come_after_the_end_of_options() {
 #[test]
 fn a_crafted_name_comes_after_the_end_of_options_when_dnf_removes_it() {
     let bench = Bench::new();
-    let crafted = PackageName::new(CRAFTED).expect("the type takes it");
+    let crafted = PackageName::parse(CRAFTED).expect("the type takes it");
     bench.set(|s| {
         s.installed.insert(CRAFTED.into(), "1.0.0".into());
     });
@@ -112,7 +113,7 @@ fn a_private_folder_behind_a_link_never_reaches_dnf() {
     let behind = tmp.path().join("link").join("files");
     let bench = Bench::built(|rpm| rpm.in_folder(&behind));
     let bytes = staged("tasks|1.0.0");
-    let tasks = PackageName::new("tasks").expect("a name");
+    let tasks = PackageName::parse("tasks").expect("a name");
     let refused = bench
         .native
         .place(&order(&tasks, &bytes), &*bench.root)

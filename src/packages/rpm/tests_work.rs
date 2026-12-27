@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::kit::{FakePackageSystem, check_package_work, check_prepared_drop};
 use fs_core_os::{PackageName, PackageSystem, PackageSystemName, PackageWork};
 use fs_lib_system_program::fake::Fake;
@@ -78,7 +79,7 @@ fn the_row_of_the_kit_holds_for_a_prepared_file() {
     let bench = Bench::new();
     let folder = bench.tmp.path().join("files");
     let count = || fs::read_dir(&folder).map_or(0, Iterator::count);
-    let tasks = PackageName::new("tasks").unwrap();
+    let tasks = PackageName::parse("tasks").unwrap();
     let rows = check_prepared_drop(bench.rpm(), &count, &tasks, b"tasks|1.0.0");
     assert_eq!(rows, [] as [&str; 0]);
 }

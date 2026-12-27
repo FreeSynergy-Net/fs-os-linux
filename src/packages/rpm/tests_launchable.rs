@@ -3,12 +3,13 @@ use std::fs;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::PathBuf;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::PackageName;
 
 use crate::packages::rpm::launchable::find;
 
 fn tasks() -> PackageName {
-    PackageName::new("fs-tasks").expect("a package name")
+    PackageName::parse("fs-tasks").expect("a package name")
 }
 
 /// A bin folder with `fs-tasks` of the given mode, and the list of files `rpm -ql` would print.

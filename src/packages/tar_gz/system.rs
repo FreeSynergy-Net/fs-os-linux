@@ -5,6 +5,7 @@
 
 use std::path::PathBuf;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{
     Launch, Order, Origin, OsRefusal, PackageFiles, PackageName, PackageSystem, PackageSystemName,
     PackageWork, Prepared, Presence, RootRun, Version,
@@ -20,13 +21,13 @@ impl TarGz {
     /// The one older version the ledger names, when its folder is still there. A damaged ledger is an error, never a guess.
     fn kept_versions(&self, name: &str) -> Result<Vec<Version>, OsRefusal> {
         match Ledger::new(&self.root, name).recorded()? {
-            Some(Some(version)) if self.dir(name, version).is_dir() => Ok(vec![version]),
+            Some(Some(version)) if self.dir(name, &version).is_dir() => Ok(vec![version]),
             _ => Ok(Vec::new()),
         }
     }
 
     /// The folder of `version`, which a downgrade needs.
-    fn kept_dir(&self, name: &str, version: Version) -> Result<PathBuf, OsRefusal> {
+    fn kept_dir(&self, name: &str, version: &Version) -> Result<PathBuf, OsRefusal> {
         let dir = self.dir(name, version);
         if dir.is_dir() {
             Ok(dir)
@@ -71,7 +72,7 @@ impl PackageSystem for TarGz {
         let staged = order.staged();
         self.unpack_and_switch(
             order.name(),
-            order.version(),
+            &order.version(),
             staged.signer().as_str(),
             staged.bytes(),
             order.source(),
@@ -125,7 +126,7 @@ impl PackageSystem for TarGz {
         if !self.kept_versions(name)?.contains(to) {
             return Err(OsRefusal::not_found("version-not-kept"));
         }
-        let dir = self.kept_dir(name, *to)?;
+        let dir = self.kept_dir(name, to)?;
         let ledger = Ledger::new(&self.root, name);
         let recorded = ledger
             .previous_list(&to.to_string())
@@ -144,7 +145,7 @@ impl PackageSystem for TarGz {
 
     /// The version is active: only its list is put in order. No folder is ever removed here.
     fn settle(&self, name: &PackageName, version: &Version) -> Result<(), OsRefusal> {
-        self.kept_dir(name.as_str(), *version)?;
+        self.kept_dir(name.as_str(), version)?;
         Ledger::new(&self.root, name.as_str()).go_back(&version.to_string())
     }
 }

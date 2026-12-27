@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{OsRefusal, PackageName, Presence};
 use fs_lib_system_program::Ended;
 

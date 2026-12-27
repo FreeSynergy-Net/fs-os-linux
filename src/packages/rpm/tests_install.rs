@@ -2,6 +2,7 @@
 //! file that is not what was asked never reaches `dnf`, a failing `dnf` is told, and `dnf` is elevated only as a proved system tool.
 use std::path::Path;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{OsRefusalKind, PackageName};
 
 use crate::packages::rpm::dnf::KEY_GUARDS;
@@ -114,7 +115,7 @@ fn removing_what_is_not_there_never_reaches_dnf() {
 #[test]
 fn the_files_of_several_orders_are_one_run_as_root() {
     let bench = Bench::new();
-    let names = ["tasks", "notes"].map(|n| PackageName::new(n).unwrap());
+    let names = ["tasks", "notes"].map(|n| PackageName::parse(n).unwrap());
     let files = names
         .clone()
         .map(|n| staged(&format!("{}|1.0.0", n.as_str())));

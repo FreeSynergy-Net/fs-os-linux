@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::fs;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{OsRefusalKind, PackageName, Version};
 
 use super::test_kit::{Idle, raw_tar};
@@ -22,10 +23,10 @@ fn bytes(files: &[&str]) -> Vec<u8> {
 fn a_withdrawal_at_any_look_leaves_the_system_as_it_was() {
     let tmp = tempfile::tempdir().unwrap();
     let object = TarGz::new(tmp.path(), Box::new(Idle));
-    let name = PackageName::new("tasks").unwrap();
+    let name = PackageName::parse("tasks").unwrap();
     let raw = bytes(&["a"]);
     object
-        .unpack_and_switch(&name, Version::new(1, 0, 0), "K", &raw, "s", &|| false)
+        .unpack_and_switch(&name, &Version::new(1, 0, 0), "K", &raw, "s", &|| false)
         .unwrap();
     let list = ManifestStore::new(tmp.path()).load("tasks").unwrap();
     let fact = || fs::read_to_string(tmp.path().join("replaced/tasks")).unwrap();
@@ -38,7 +39,7 @@ fn a_withdrawal_at_any_look_leaves_the_system_as_it_was() {
             looks.set(looks.get() + 1);
             looks.get() > stops
         };
-        let done = object.unpack_and_switch(&name, Version::new(2, 0, 0), "K", &raw, "s", &stop);
+        let done = object.unpack_and_switch(&name, &Version::new(2, 0, 0), "K", &raw, "s", &stop);
         let Err(refused) = done else { break };
         assert_eq!(refused.kind(), OsRefusalKind::Cancelled, "look {stops}");
         let link = fs::read_link(tmp.path().join("current/tasks")).unwrap();

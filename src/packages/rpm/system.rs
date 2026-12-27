@@ -4,6 +4,7 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{
     Fact, Launch, Origin, OsRefusal, PackageName, PackageSystem, PackageSystemName, PackageWork,
     Prepared, Presence, RootRun, Together, Version,
@@ -147,9 +148,10 @@ impl Prepared for Waiting<'_> {
         let mut lines = ended.out.lines();
         match (lines.next().and_then(|l| l.split_once('|')), lines.next()) {
             (Some((name, version)), None) => {
-                let name = PackageName::new(name)
+                let name = PackageName::parse(name)
+                    .ok()
                     .ok_or_else(|| OsRefusal::failed("unreadable-package"))?;
-                Ok((name, Version::parse(version)))
+                Ok((name, crate::packages::version_of(version)))
             }
             _ => Err(OsRefusal::failed("unreadable-package")),
         }

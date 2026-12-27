@@ -59,7 +59,7 @@ impl TarGz {
     }
 
     /// The folder of `version` of the package `name`.
-    pub(crate) fn dir(&self, name: &str, version: Version) -> PathBuf {
+    pub(crate) fn dir(&self, name: &str, version: &Version) -> PathBuf {
         self.root
             .join("packages")
             .join(name)
@@ -77,8 +77,11 @@ impl TarGz {
             Err(error) if error.kind() == io::ErrorKind::NotFound => Some(None),
             Err(_) => None,
             Ok(target) => {
-                let version = target.file_name()?.to_str().and_then(Version::parse)?;
-                (target == self.dir(name, version)).then_some(Some(version))
+                let version = target
+                    .file_name()?
+                    .to_str()
+                    .and_then(|text| Version::parse(text).ok())?;
+                (target == self.dir(name, &version)).then_some(Some(version))
             }
         }
     }

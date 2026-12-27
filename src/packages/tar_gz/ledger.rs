@@ -69,6 +69,7 @@ impl<'a> Ledger<'a> {
             return Some(None);
         }
         Version::parse(&text)
+            .ok()
             .filter(|v| v.to_string() == text)
             .map(Some)
     }
@@ -85,6 +86,7 @@ impl<'a> Ledger<'a> {
             return Ok(Some(None));
         }
         Version::parse(&text)
+            .ok()
             .filter(|v| v.to_string() == text)
             .map(|v| Some(Some(v)))
             .ok_or_else(|| Refusal::cannot_prove("ledger-damaged"))
@@ -139,7 +141,7 @@ impl<'a> Ledger<'a> {
 
     /// Undoes [`Ledger::record`] after a later step failed (best effort: the first error is the one told).
     pub(crate) fn put_back(&self, old: &Snapshot) {
-        let _ = self.keep(old.replaced);
+        let _ = self.keep(old.replaced.clone());
         let _ = match &old.list {
             Some(m) => self.now.save(m),
             None => self.now.forget(self.name),

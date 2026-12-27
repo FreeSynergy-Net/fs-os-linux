@@ -2,6 +2,7 @@
 //! is refused and nothing runs as root; only the sealed constructors exist outside the tests.
 use std::path::Path;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{OsRefusalKind, PackageName, PackageSystem};
 
 use crate::packages::rpm::Rpm;
@@ -27,7 +28,7 @@ fn a_file_swapped_after_its_facts_were_read_never_reaches_dnf() {
 fn a_swapped_file_among_several_stops_the_one_run_of_dnf() {
     let bench = Bench::new();
     bench.set(|s| s.swap = Some("other|9.9.9".into()));
-    let names = ["tasks", "notes"].map(|n| PackageName::new(n).unwrap());
+    let names = ["tasks", "notes"].map(|n| PackageName::parse(n).unwrap());
     let files = names
         .clone()
         .map(|n| staged(&format!("{}|1.0.0", n.as_str())));

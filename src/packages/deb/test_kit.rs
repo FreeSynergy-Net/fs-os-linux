@@ -8,6 +8,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
 use fs_core_os::{Native, Order, PackageName, Privilege, Version};
 use fs_lib_system_program::Ended;
@@ -149,5 +150,5 @@ impl Bench {
 }
 
 pub(crate) fn name() -> PackageName {
-    PackageName::new("tasks").unwrap()
+    PackageName::parse("tasks").unwrap()
 }

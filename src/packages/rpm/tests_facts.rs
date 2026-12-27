@@ -1,5 +1,6 @@
 //! Pattern: Test Double - the batch question: ONE `rpm` call for all states, ONE for the signatures, at most one more for the older
 //! tags, however many names are asked. The 9-second bug of 23.12.2026 (one process per row) is red here.
+use fs_core_os::CheckedName as _;
 use fs_core_os::{Origin, PackageName, PackageSystem, Presence};
 
 use crate::packages::rpm::test_kit::Bench;
@@ -9,7 +10,7 @@ const MOST_COMMANDS: usize = 3;
 
 fn names(count: usize) -> Vec<PackageName> {
     (0..count)
-        .map(|i| PackageName::new(&format!("fs-package-{i}")).unwrap())
+        .map(|i| PackageName::parse(&format!("fs-package-{i}")).ok().unwrap())
         .collect()
 }
 

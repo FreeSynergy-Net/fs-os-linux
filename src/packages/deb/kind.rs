@@ -10,6 +10,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+use fs_core_os::CheckedName as _;
 #[cfg(test)]
 use fs_core_os::{Anchor, PrivatePath};
 use fs_core_os::{
@@ -116,7 +117,7 @@ impl Deb {
     #[must_use]
     pub fn installed_version(&self, name: &PackageName) -> Option<Version> {
         match self.state(name) {
-            Ok(Presence::Present(version)) => Version::parse(version.as_str()),
+            Ok(Presence::Present(version)) => crate::packages::version_of(version.as_str()),
             Ok(Presence::Absent | Presence::Unknown) | Err(_) => None,
         }
     }
@@ -165,7 +166,7 @@ impl PackageSystem for Deb {
                     .filter_map(|l| l.split_once('|'))
                     .filter_map(|(status, version)| match status.chars().nth(1) {
                         Some('n' | 'c') => None,
-                        Some('i') => Some(Version::parse(version.trim())),
+                        Some('i') => Some(crate::packages::version_of(version.trim())),
                         _ => Some(None),
                     })
                     .collect();

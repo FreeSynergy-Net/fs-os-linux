@@ -5,6 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{Fingerprint, OsRefusal, PackageName, PackageSystemName, RepoId, Version};
 use fs_lib_system_program::{Commander, Ended, SystemCommander};
 
@@ -170,7 +171,7 @@ impl Rpm {
     pub fn installed_version(&self, name: &PackageName) -> Option<Version> {
         use fs_core_os::{PackageSystem, Presence};
         match self.state(name) {
-            Ok(Presence::Present(version)) => Version::parse(version.as_str()),
+            Ok(Presence::Present(version)) => crate::packages::version_of(version.as_str()),
             _ => None,
         }
     }

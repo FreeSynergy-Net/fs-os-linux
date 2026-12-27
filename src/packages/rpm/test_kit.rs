@@ -5,6 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{
     ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, PackageName, Privilege,
 };
@@ -237,5 +238,5 @@ impl Bench {
 }
 
 pub(crate) fn name() -> PackageName {
-    PackageName::new("tasks").unwrap()
+    PackageName::parse("tasks").unwrap()
 }

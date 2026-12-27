@@ -6,6 +6,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{OsRefusal as Refusal, PackageName, Version};
 
 use super::files::collect;
@@ -48,7 +49,7 @@ impl TarGz {
     pub(crate) fn unpack_and_switch(
         &self,
         name: &PackageName,
-        version: Version,
+        version: &Version,
         signer: &str,
         bytes: &[u8],
         source: &str,
@@ -56,7 +57,7 @@ impl TarGz {
     ) -> Result<(), Refusal> {
         stopped(stop).map_err(|error| told(&error))?;
         let name = name.as_str();
-        let destination = self.dir(name, version);
+        let destination = self.dir(name, &version);
         let new = !destination.is_dir();
         // Unpack beside the target and rename: a half-unpacked version never exists under its name.
         let beside = destination.with_extension(format!("tmp{}", std::process::id()));

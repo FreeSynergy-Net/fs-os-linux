@@ -5,6 +5,7 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{Fingerprint, Origin, PackageName, PackageSystem};
 use fs_lib_system_program::{Commander, Ended, NotStarted};
 
@@ -76,7 +77,7 @@ fn fingerprint(tag: &str, file: &str) -> Fingerprint {
 }
 
 fn origin(object: &Rpm, record: &str) -> Origin {
-    let name = PackageName::new(record).expect("a package name");
+    let name = PackageName::parse(record).expect("a package name");
     object.origin(&name).expect("answered")
 }
 

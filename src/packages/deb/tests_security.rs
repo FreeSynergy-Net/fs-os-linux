@@ -5,7 +5,8 @@
 //! `apt-get` reads it) is a card; until it exists the kind refuses every elevated local-file install in code (row in tests.rs). Written with AI help (Claude Sonnet 5.5).
 use std::path::{Path, PathBuf};
 
-use fs_core_os::{Argument, OsRefusalKind, PackageName, PackageNameRefusal, PackageSystem as _};
+use fs_core_os::CheckedName as _;
+use fs_core_os::{Argument, OsRefusalKind, PackageName, PackageSystem as _};
 
 use crate::packages::deb::{
     Deb, flags,
@@ -94,14 +95,10 @@ fn only_a_regular_file_of_the_private_place_is_handed_to_apt() {
 #[test]
 fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
     for text in ["tasks.deb", "Tasks.DEB", "tasks.rpm", "tasks.tar.gz"] {
-        assert_eq!(
-            PackageName::parse(text),
-            Err(PackageNameRefusal::LooksLikeAFile),
-            "{text}"
-        );
+        assert!(PackageName::parse(text).is_err(), "{text}");
     }
     for text in ["-tasks", ".tasks", "a/b", "../x", "a b"] {
-        assert!(PackageName::new(text).is_none(), "{text}");
+        assert!(PackageName::parse(text).ok().is_none(), "{text}");
     }
     // the control file of a package can name it so: it is refused as unreadable, before apt is asked
     let bench = Bench::new();

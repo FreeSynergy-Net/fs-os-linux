@@ -4,6 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{
     ElevatedRun, Ended, Fingerprint, Finished, Native, Order, OsRefusal, PackageName, Presence,
     Privilege, Staged, Version,
@@ -32,7 +33,7 @@ pub(crate) fn staged(bytes: &[u8]) -> Staged {
 
 /// A checked package name.
 pub(crate) fn name(text: &str) -> PackageName {
-    PackageName::new(text).expect("a name")
+    PackageName::parse(text).expect("a name")
 }
 
 /// A program that is never running.
@@ -76,7 +77,7 @@ pub(crate) fn put(
 /// The way back the person chooses: to a kept version (`Some`), or taking a fresh install away (`None`).
 pub(crate) fn restore(root: &Path, package: &str, previous: Option<Version>) -> Result<(), String> {
     let object = tar_gz(root);
-    let Some(package) = PackageName::new(package) else {
+    let Some(package) = PackageName::parse(package).ok() else {
         return Err("bad-name".into());
     };
     match previous {

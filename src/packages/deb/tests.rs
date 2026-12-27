@@ -5,6 +5,7 @@
 //! the old kind, which had no marker). Written with AI help (Claude Sonnet 5.5).
 use std::path::Path;
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{Order, OsRefusalKind, PackageName, PackageSystem as _, Presence, Version};
 
 use crate::packages::deb::kind::LOCAL_FILE_REFUSED;
@@ -14,11 +15,11 @@ use fs_core_os::kit::staged;
 #[test]
 fn a_transaction_of_local_files_is_refused_in_code_and_nothing_runs_as_root() {
     let bench = Bench::new();
-    let (tasks, notes) = (name(), PackageName::new("notes").unwrap());
+    let (tasks, notes) = (name(), PackageName::parse("notes").unwrap());
     let (a, b) = (staged(b"tasks|1.0.0"), staged(b"notes|1.0.0"));
     let one = Version::new(1, 0, 0);
     let orders = [
-        Order::new(&tasks, one, &a, ""),
+        Order::new(&tasks, one.clone(), &a, ""),
         Order::new(&notes, one, &b, ""),
     ];
     let refused = bench.object.commit(&orders, bench.privilege()).unwrap_err();
@@ -119,7 +120,10 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     let says = |code, out: &str| bench.set(|s| s.query = Some((code, out.into())));
     let deb = bench.object.system();
     says(0, "ii |0.1.0~rc.6\n");
-    assert_eq!(deb.installed_version(&name()), Version::parse("0.1.0-rc.6"));
+    assert_eq!(
+        deb.installed_version(&name()),
+        Version::parse("0.1.0-rc.6").ok()
+    );
     // removed, its configuration left behind: not installed
     says(0, "rc |1.0.0\n");
     let refused = bench.object.remove(&name(), bench.privilege()).unwrap_err();

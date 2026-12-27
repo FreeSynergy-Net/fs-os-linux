@@ -5,6 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
+use fs_core_os::CheckedName as _;
 use fs_core_os::{
     Fingerprint, InstallScope, Origin, OsRefusal, PackageFiles, PackageName, Presence, RepoId,
     SignatureClaim, Version,
@@ -45,7 +46,7 @@ impl TarGz {
     pub(crate) fn list_of(
         &self,
         name: &str,
-        version: Version,
+        version: &Version,
     ) -> Result<Option<Manifest>, OsRefusal> {
         match ManifestStore::new(&self.root).load(name) {
             Ok(list) => Ok(list.filter(|m| m.name == name && m.version == version.to_string())),
@@ -57,9 +58,9 @@ impl TarGz {
     pub(crate) fn files_of(&self, name: &PackageName) -> Result<PackageFiles, OsRefusal> {
         let version = self.active_version(name.as_str())?;
         let list = self
-            .list_of(name.as_str(), version)?
+            .list_of(name.as_str(), &version)?
             .ok_or_else(|| OsRefusal::cannot_prove("no-list-of-the-active-version"))?;
-        let dir = self.dir(name.as_str(), version);
+        let dir = self.dir(name.as_str(), &version);
         if !dir.is_dir() {
             return Err(OsRefusal::cannot_prove("version-folder-gone"));
         }
@@ -85,7 +86,7 @@ impl TarGz {
             }
             Err(e) => return Err(e),
         };
-        let Some(list) = self.list_of(name.as_str(), version)? else {
+        let Some(list) = self.list_of(name.as_str(), &version)? else {
             return Ok(Origin::Unknown);
         };
         let signature =
