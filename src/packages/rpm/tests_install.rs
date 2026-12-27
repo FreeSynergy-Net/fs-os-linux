@@ -163,7 +163,7 @@ fn the_default_dnf_is_proved_where_the_system_has_it() {
         return;
     }
     let rpm = crate::packages::rpm::Rpm::sealed(Path::new("/nowhere"), &[]).expect("no ids");
-    let run = rpm.elevated(vec![fs_core_os::Argument::Flag("--version")]);
+    let run = rpm.elevated(vec![fs_core_os::Argument::Flag("-y")]);
     let run = run.expect("the real dnf5 is a tool of the system");
     assert_eq!(run.program().identity().path(), Path::new(DNF));
 }

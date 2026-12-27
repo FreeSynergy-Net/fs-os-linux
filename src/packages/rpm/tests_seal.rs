@@ -49,16 +49,12 @@ fn a_sealed_run_takes_no_weak_dependencies_and_not_the_named_repository() {
     );
     assert_eq!(runs[0].args[3..6], KEY_GUARDS);
     assert_eq!(
-        runs[0].args[6..9],
-        [
-            "--setopt=install_weak_deps=False",
-            "--disablerepo",
-            "channel"
-        ]
+        runs[0].args[6..8],
+        ["--setopt=install_weak_deps=False", "--disablerepo=channel"]
     );
     // a repository the system does not have is not named: dnf would refuse the whole run
-    assert_eq!(runs[0].args[9], "--");
-    assert_eq!(runs[0].args.len(), 10 + 2);
+    assert_eq!(runs[0].args[8], "--");
+    assert_eq!(runs[0].args.len(), 9 + 2);
 }
 
 #[test]

@@ -10,8 +10,8 @@
 use std::path::Path;
 
 use fs_core_os::{
-    Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PackageName, PrivatePath, RootRun,
-    TrustedTool, this_node,
+    Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PackageName, PrivatePath, RepoId,
+    RootRun, TrustedTool, this_node,
 };
 use fs_lib_system_program::Ended;
 
@@ -91,11 +91,12 @@ impl Rpm {
             let mut lines = ended.out.lines();
             lines.any(|l| l.split_whitespace().next() == Some(id))
         };
-        // the option and its value as two words (`--disablerepo <id>`, measured with dnf5 5.4: the same as `--disablerepo=<id>`):
-        // the id is a word compiled into the caller, never text joined at run time
+        // the typed argument renders `--disablerepo=<id>` (measured with dnf5 5.4: the same as `--disablerepo <id>`); the id is a word
+        // compiled into the caller and was checked as a plain repository id when the object was made, never text joined at run time
         for id in repos.iter().copied().filter(|id| known(id)) {
-            options.push(Argument::Flag("--disablerepo"));
-            options.push(Argument::Flag(id));
+            let id =
+                RepoId::parse(id).ok_or_else(|| OsRefusal::forbidden("repository-id-not-plain"))?;
+            options.push(Argument::DisableRepo(id));
         }
         Ok(options)
     }

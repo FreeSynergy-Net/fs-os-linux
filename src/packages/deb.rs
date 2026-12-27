@@ -3,7 +3,7 @@
 //! One responsibility: the format. Ask `dpkg` what is installed, what a file holds and which package a path belongs to, hand
 //! the file to `apt-get`, remove a package again. The person confirms root themselves; we never see a password. The rules around a
 //! package system (the file is what was asked, it must have arrived, put back what was switched) are `Native` of the package port;
-//! starting a program and the private file are `fs-lib-system-program`. No catalog, no signature decision, no commands on the
+//! starting a program and the private file are `fs-lib-system-program`. No catalog, no signature decision (`apt-get` and `dpkg` check no signature of a staged local file: the proof is the door's, the signer of the `Staged` is its claim, and the package tool pins no key here as `dnf` does for `rpm`), no commands on the
 //! PATH, no menu entries. Moved from the crate `fs-module-packages-deb` of the module repo (one wave: the module keeps only the install plan
 //! record). Written with AI help (Claude Sonnet 5.5).
 

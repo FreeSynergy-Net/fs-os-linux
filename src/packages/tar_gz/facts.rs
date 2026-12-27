@@ -72,6 +72,9 @@ impl TarGz {
     /// The signer in the list is a RECORD of what vouched at install, not a proof: the list is a file of the person's own tree and
     /// the same user can write it, so a consumer must not trust it beyond the claim.
     ///
+    /// A record, not a proof: the signer in the list is the claim of the verifying side at install time (nothing here checks a signature),
+    /// so no decision may rest on `Origin::signed_by` of this answer.
+    ///
     /// What the list says of how the package arrived: the fingerprint that vouched for the file at install and the source address
     /// as a hint. Nothing is invented: no list, a list made afterwards, or a signer that is no fingerprint is [`Origin::Unknown`].
     pub(crate) fn origin_of(&self, name: &PackageName) -> Result<Origin, OsRefusal> {
