@@ -7,14 +7,14 @@
 use fs_core_os::Argument;
 
 /// The words before the files of an install: `--no-remove` because apt would otherwise take conflicting packages away without asking.
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 pub(crate) const INSTALL: [&str; 3] = ["install", "-y", "--no-remove"];
 
 /// The words before the package of a removal.
 pub(crate) const REMOVE: [&str; 2] = ["remove", "-y"];
 
 /// Every flag word of this kind, the reviewed list (a test holds it exactly).
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, fs_core_os_fake))]
 pub(crate) const REVIEWED: [&str; 4] = ["install", "-y", "--no-remove", "remove"];
 
 /// The flags of `words`, then the end-of-options marker: every package or file after it is read as a positional.

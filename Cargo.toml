@@ -87,3 +87,7 @@ required-features = ["link"]
 [[test]]
 name = "repo_sources"
 required-features = ["sources", "fake"]
+
+[lints.rust]
+# The cfg of the test kit of fs-core-os: set only by the tool's test leg, never by a Cargo feature.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fs_core_os_fake)"] }

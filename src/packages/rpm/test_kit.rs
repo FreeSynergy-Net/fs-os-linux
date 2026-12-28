@@ -193,7 +193,7 @@ impl Bench {
         });
         let mut rpm = Rpm::with_commander(&tmp.path().join("files"), Box::new(fake.clone()));
         // the kernel proves a real file owned by root; a test has none, so the tool is made up (the origin rule still holds)
-        rpm.made_up_tool = Some(DNF.into());
+        rpm.made_up_tool = Some((DNF.into(), fs_core_os::TrustedTool::made_up_for_kit));
         let root = Arc::new(Root {
             system: Arc::clone(&system),
             runs: Mutex::default(),

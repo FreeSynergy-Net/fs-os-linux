@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use fs_core_os::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
-use fs_core_os::{Native, Order, Privilege};
+use fs_core_os::{Native, Order, Privilege, TrustedTool};
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::Ended;
@@ -95,7 +95,7 @@ impl Bench {
         let seen = Arc::clone(&system);
         let fake = Fake::new(move |program, args| Ok(answer(&seen.lock().unwrap(), program, args)));
         let mut deb = Deb::with_commander(&files, Box::new(fake.clone()));
-        deb.made_up_tool = Some("/usr/bin/apt-get".into());
+        deb.made_up_tool = Some(("/usr/bin/apt-get".into(), TrustedTool::made_up_for_kit));
         let changed = Arc::clone(&system);
         let host = Agreeing::new(move |args| change(&changed, args));
         Self {
