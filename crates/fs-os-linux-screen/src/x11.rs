@@ -1,10 +1,10 @@
 //! The X11 source through the foreign crate `x11rb` (unchanged, no `x11rb` type leaves this file): the windows come from the X SERVER.
 //!
 //! Pattern: Adapter - `x11rb` behind the trait `WindowSource`. What a window says about itself (`_NET_WM_PID`, a window manager's list) is
-//! never trusted: the owner process is measured by the server (the XRes extension, local clients only), the stacking order and the
-//! windows over ours are read with QueryTree of the root (override-redirect windows, notifications and menus included), and a window whose facts
+//! never trusted: the owner process is measured by the server (the `XRes` extension, local clients only), the stacking order and the
+//! windows over ours are read with `QueryTree` of the root (override-redirect windows, notifications and menus included), and a window whose facts
 //! cannot be read is listed as unreadable, which counts as a cover. The way is offered only for a plain X11 session: under a Wayland session
-//! (XWayland: by the environment AND by the server's own extension `XWAYLAND`) native windows are in no X list, so the cover test would
+//! (`XWayland`: by the environment AND by the server's own extension `XWAYLAND`) native windows are in no X list, so the cover test would
 //! be blind and the way answers `None`.
 //! UNVERIFIED on a real desktop display: the rows ran against nothing but the fake source; the display rows (`tests/x11_display.rs`) need `Xvfb`.
 
@@ -225,7 +225,9 @@ impl WindowSource for X11Windows {
         // blue, green, red, unused -> red, green, blue, opaque
         let rgba = image
             .data
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[2], p[1], p[0], 255])
             .collect();
         Ok((width, height, rgba))
