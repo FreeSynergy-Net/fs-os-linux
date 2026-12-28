@@ -43,3 +43,8 @@ What is left to complete this repo (English; public, no internal notes).
 - [ ] 25.12. Wiring head (the module that uses this kind): it must call `Rpm::sealed_trusting` with its compiled fingerprint, with a row there (there is no unsealed constructor outside the tests of this crate; row `no_constructor_outside_the_tests_builds_an_unsealed_object`). Whether `Rpm::sealed` without a key stays public is decided there.
 - [ ] 25.12. `dnf remove -y` can take dependents while the dialog names one package: before the root run, ask `dnf remove --assumeno -- <name>` as the person and refuse (or show the list) when more than the asked name would go. Needs the planned-removal output of dnf5 measured first (wording, locale `C`, exit code of `--assumeno`); a parser with rows over made-up answers comes with it.
 - [ ] 25.12. Prove or drop the overlay case of the lock check: an overlay root may list the upper file with its real device (major not 00), and then the lock would still read idle. Add a container row with a lock inside an overlay root, or keep the claim limited to btrfs (done in the text).
+
+## From the triage of the old store `fs-packages` (28.12.2026; ruling: the kind `tar-gz` stays, only for FOREIGN tar.gz programs without root; our own programs are descriptions installed as data)
+- [ ] Desktop entry of a foreign tar.gz program: placed by the install and owned by the ledger record (what `links` of the old store engine did); the old code is dropped, nothing carried as code.
+- [ ] Running check (a program in use blocks an update): carry the test CASES of the old store engine as rows once the trait of the install-flow proposal exists.
+- [ ] IC-1 "Open" reads `launchable()` of this kind.
