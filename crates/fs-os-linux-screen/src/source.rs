@@ -10,8 +10,9 @@ use fs_os_contract::RefusedReason;
 pub struct WindowInfo {
     /// The id the windowing system gave the window.
     pub id: u64,
-    /// The process that owns the window.
-    pub pid: u32,
+    /// The process that owns the window as the windowing SERVER measured it (never a property the window wrote about itself); `None`
+    /// when the server cannot say.
+    pub pid: Option<u32>,
     /// The left edge.
     pub x: i32,
     /// The top edge.
@@ -20,10 +21,12 @@ pub struct WindowInfo {
     pub width: u32,
     /// The height.
     pub height: u32,
-    /// The stacking order: a window with a larger value lies over one with a smaller value.
+    /// The stacking order of the server: a window with a larger value lies over one with a smaller value.
     pub z: i32,
-    /// The window is minimized.
+    /// The window is minimized or not shown.
     pub minimized: bool,
+    /// The facts of the window could be read; a window that could not be read counts as a cover wherever it is above another window.
+    pub readable: bool,
 }
 
 impl WindowInfo {

@@ -1,6 +1,6 @@
 [package]
 name = "fs-os-linux-screen"
-description = "The screen way of Linux for the OS contract: one window of our own process grabbed through X11 (xcap), only against a consent proof"
+description = "The screen way of Linux for the OS contract: one window of our own process grabbed through X11 (x11rb), only against a consent proof"
 version = "0.0.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
@@ -9,8 +9,11 @@ repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
 publish = ["freesynergy"]
 
 [features]
-# The X11 way through the foreign crate `xcap` (unchanged; wrapped in one file). ADDITIVE, off by default.
-x11 = ["dep:xcap"]
+# The X11 way through the foreign crate `x11rb` (unchanged, pure Rust; wrapped in one file): the windows come from the X server itself.
+# ADDITIVE, off by default.
+x11 = ["dep:x11rb"]
+# Test helpers for the tests of this crate and its consumers (a connection to a named display). Never default, never on in a release tree.
+fake = ["x11"]
 
 [dependencies]
 fs-os-contract = { version = "0.1.0", registry = "freesynergy" }
@@ -18,8 +21,15 @@ fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 rustix = { version = "1", default-features = false, features = ["std", "time"] }
-xcap = { version = "=0.9.11", optional = true }
+x11rb = { version = "=0.13.2", optional = true, default-features = false, features = ["res"] }
 
 [lints.rust]
 # The dev-only fakes of `fs-os-contract` sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS).
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_os_fake)'] }
+
+[dev-dependencies]
+x11rb = { version = "=0.13.2", default-features = false }
+
+[[test]]
+name = "x11_display"
+required-features = ["fake"]

@@ -71,7 +71,7 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
             return away(AwayReason::NoScreen);
         };
         let (one, _) = self.find(window)?;
-        if one.pid != self.process {
+        if one.pid != Some(self.process) {
             return Err(Refusal::Refused(RefusedReason::NotTrusted));
         }
         Ok(ConsentProof::new(
@@ -85,11 +85,14 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
     fn window_facts(&self, window: WindowId) -> Answer<WindowFacts> {
         let (one, all) = self.find(window)?;
         let covered = all.iter().any(|other| {
-            other.id != one.id && !other.minimized && other.z > one.z && other.overlaps(&one)
+            other.id != one.id
+                && !other.minimized
+                && other.z > one.z
+                && (!other.readable || other.overlaps(&one))
         });
         // this source reads the window from the screen, not from its own buffer: a cover would be in the picture
         Ok(WindowFacts::new(
-            one.pid == self.process,
+            one.pid == Some(self.process),
             one.minimized,
             covered,
             false,
@@ -100,6 +103,17 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
         let ScreenTarget::Window(window) = spent.target() else {
             return away(AwayReason::NoScreen);
         };
+        // the owner and the cover are read again at the grab: a window id may have been reused since the facts were read
+        let facts = self.window_facts(window)?;
+        if spent.kind() == ConsentKind::OwnWindow && !facts.ours {
+            return Err(Refusal::Refused(RefusedReason::NotOurWindow));
+        }
+        if facts.minimized {
+            return Err(Refusal::Refused(RefusedReason::Minimized));
+        }
+        if facts.covered && !facts.own_buffer {
+            return Err(Refusal::Refused(RefusedReason::Covered));
+        }
         let (width, height, rgba) = self.source.pixels(window.0).map_err(Refusal::Refused)?;
         Pixels::new(width, height, rgba).map_err(Refusal::Refused)
     }

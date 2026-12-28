@@ -47,13 +47,14 @@ impl WindowSource for NoDisplay {
 fn window(id: u64, pid: u32, x: i32, z: i32) -> WindowInfo {
     WindowInfo {
         id,
-        pid,
+        pid: Some(pid),
         x,
         y: 0,
         width: 4,
         height: 2,
         z,
         minimized: false,
+        readable: true,
     }
 }
 
@@ -156,4 +157,30 @@ fn a_whole_screen_is_not_offered() {
 fn no_display_means_the_way_is_away() {
     let screen = LinuxScreen::for_process(NoDisplay, OURS);
     assert!(matches!(screen.ways(), Err(Refusal::Away(_))));
+}
+
+#[test]
+fn a_window_whose_owner_the_server_cannot_say_gets_no_proof() {
+    let mut claimed = window(1, OURS, 0, 5);
+    claimed.pid = None;
+    let screen = node(vec![claimed]);
+    assert_eq!(code(&screen.ask_consent(request(1))), "not-trusted");
+}
+
+#[test]
+fn an_unreadable_window_above_ours_counts_as_a_cover_wherever_it_is() {
+    let mut unknown = window(2, OURS + 1, 500, 9);
+    unknown.readable = false;
+    let screen = node(vec![window(1, OURS, 0, 1), unknown]);
+    let proof = screen.ask_consent(request(1)).expect("a proof");
+    assert_eq!(code(&screen.grab(proof, &TAKE)), "covered");
+}
+
+#[test]
+fn an_unreadable_window_below_ours_is_no_cover() {
+    let mut unknown = window(2, OURS + 1, 500, 0);
+    unknown.readable = false;
+    let screen = node(vec![window(1, OURS, 0, 1), unknown]);
+    let proof = screen.ask_consent(request(1)).expect("a proof");
+    assert!(screen.grab(proof, &TAKE).is_ok());
 }
