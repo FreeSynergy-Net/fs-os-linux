@@ -72,7 +72,7 @@ impl Deb {
     }
 
     // `self` carries the made-up tool of a test only
-    #[cfg_attr(not(test), allow(clippy::unused_self))]
+    #[cfg_attr(not(all(test, fs_core_os_fake)), allow(clippy::unused_self))]
     fn apt_tool(&self) -> Result<TrustedTool, Refusal> {
         #[cfg(all(test, fs_core_os_fake))]
         if let Some((path, make)) = &self.made_up_tool {
