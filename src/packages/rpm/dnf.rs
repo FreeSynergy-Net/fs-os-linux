@@ -112,9 +112,9 @@ impl Rpm {
 
     /// The elevated run of `dnf` with `arguments`; only a proved tool with the identity of its checked file is ever elevated.
     pub(crate) fn elevated(&self, arguments: Vec<Argument>) -> Result<ElevatedRun, OsRefusal> {
-        #[cfg(test)]
-        if let Some(path) = &self.made_up_tool {
-            return ElevatedRun::new(TrustedTool::made_up_for_kit(path), arguments);
+        #[cfg(all(test, fs_core_os_fake))]
+        if let Some((path, make)) = &self.made_up_tool {
+            return ElevatedRun::new(make(path), arguments);
         }
         ElevatedRun::new(self.dnf_tool()?, arguments)
     }

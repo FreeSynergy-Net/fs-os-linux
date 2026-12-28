@@ -35,21 +35,21 @@ pub use owner::{Owner, owner};
 pub use remove::{RemoveError, RunningCheck, remove};
 pub use verify::{Report, Verdict, verify};
 
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod test_kit;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_cancel;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_facts;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_files;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_hostile;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_install;
 #[cfg(test)]
 mod tests_manifest;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_refused;
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 mod tests_remove;

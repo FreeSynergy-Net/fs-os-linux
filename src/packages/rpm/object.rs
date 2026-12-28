@@ -46,8 +46,8 @@ pub struct Rpm {
     /// The digest of every file this object wrote for `dnf`, by path: read again before the file is asked and before it is installed.
     pub(crate) prepared: crate::packages::rpm::prepared::Prepared,
     /// A tool made up for the tests (the kernel proves a real file; a test has none): never set in a release.
-    #[cfg(test)]
-    pub(crate) made_up_tool: Option<std::path::PathBuf>,
+    #[cfg(all(test, fs_core_os_fake))]
+    pub(crate) made_up_tool: Option<(std::path::PathBuf, fn(&std::path::Path) -> fs_core_os::TrustedTool)>,
 }
 
 /// The ids of `off`, each checked as a plain repository id: none can be read as an option of `dnf`.
@@ -107,7 +107,7 @@ impl Rpm {
             lock_files: LOCKS.iter().map(PathBuf::from).collect(),
             commander,
             prepared: crate::packages::rpm::prepared::Prepared::default(),
-            #[cfg(test)]
+            #[cfg(all(test, fs_core_os_fake))]
             made_up_tool: None,
         }
     }
@@ -123,7 +123,7 @@ impl Rpm {
     }
 
     /// The tool `dnf` is elevated from, proved like the real one (a test names a path the proof refuses).
-    #[cfg(test)]
+    #[cfg(all(test, fs_core_os_fake))]
     pub(crate) fn at_tool(mut self, dnf: PathBuf) -> Self {
         self.dnf = dnf;
         self.made_up_tool = None;
@@ -131,14 +131,14 @@ impl Rpm {
     }
 
     /// The private folder, as a test builds it.
-    #[cfg(test)]
+    #[cfg(all(test, fs_core_os_fake))]
     pub(crate) fn in_folder(mut self, dir: &Path) -> Self {
         dir.clone_into(&mut self.dir);
         self
     }
 
     /// The list of locks of the system and the lock files of `rpm`, as a test builds them.
-    #[cfg(test)]
+    #[cfg(all(test, fs_core_os_fake))]
     pub(crate) fn locking(mut self, locks: &Path, files: Vec<PathBuf>) -> Self {
         locks.clone_into(&mut self.locks);
         self.lock_files = files;

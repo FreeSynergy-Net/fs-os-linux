@@ -15,9 +15,9 @@ mod waiting;
 
 pub use kind::Deb;
 
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, fs_core_os_fake))]
 mod test_kit;
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, fs_core_os_fake))]
 mod tests;
-#[cfg(all(test, unix))]
+#[cfg(all(test, unix, fs_core_os_fake))]
 mod tests_security;

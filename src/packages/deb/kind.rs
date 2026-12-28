@@ -10,7 +10,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 use fs_core_os::{Anchor, PrivatePath};
 use fs_core_os::{
     Argument, OsRefusal as Refusal, PackageSystem, PackageSystemName, Prepared, Presence, RootRun,
@@ -43,8 +43,8 @@ pub struct Deb {
     dir: PathBuf,
     pub(crate) commander: Box<dyn Commander>,
     /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
-    #[cfg(test)]
-    pub(crate) made_up_tool: Option<std::path::PathBuf>,
+    #[cfg(all(test, fs_core_os_fake))]
+    pub(crate) made_up_tool: Option<(std::path::PathBuf, fn(&std::path::Path) -> TrustedTool)>,
 }
 
 impl std::fmt::Debug for Deb {
@@ -66,7 +66,7 @@ impl Deb {
         Self {
             dir: std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned()),
             commander,
-            #[cfg(test)]
+            #[cfg(all(test, fs_core_os_fake))]
             made_up_tool: None,
         }
     }
@@ -74,9 +74,9 @@ impl Deb {
     // `self` carries the made-up tool of a test only
     #[cfg_attr(not(test), allow(clippy::unused_self))]
     fn apt_tool(&self) -> Result<TrustedTool, Refusal> {
-        #[cfg(test)]
-        if let Some(path) = &self.made_up_tool {
-            return Ok(TrustedTool::made_up_for_kit(path));
+        #[cfg(all(test, fs_core_os_fake))]
+        if let Some((path, make)) = &self.made_up_tool {
+            return Ok(make(path));
         }
         tool::prove()
     }
@@ -86,7 +86,7 @@ impl Deb {
     }
 
     /// The arguments of ONE install of `files` (rows only until the root-owned copy exists, see [`Deb::install_files`]): the reviewed flags, `--`, then each file, which must be a regular file of the private place.
-    #[cfg(test)]
+    #[cfg(all(test, fs_core_os_fake))]
     pub(crate) fn install_arguments(&self, files: &[&Path]) -> Result<Vec<Argument>, Refusal> {
         let place = Anchor::new(&self.dir).map_err(|e| Refusal::forbidden(&e.to_string()))?;
         let mut arguments = flags::before_positionals(&flags::INSTALL);

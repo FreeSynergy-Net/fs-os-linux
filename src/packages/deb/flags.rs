@@ -7,7 +7,7 @@
 use fs_core_os::Argument;
 
 /// The words before the files of an install: `--no-remove` because apt would otherwise take conflicting packages away without asking.
-#[cfg(test)]
+#[cfg(all(test, fs_core_os_fake))]
 pub(crate) const INSTALL: [&str; 3] = ["install", "-y", "--no-remove"];
 
 /// The words before the package of a removal.
