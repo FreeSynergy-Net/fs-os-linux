@@ -72,3 +72,8 @@ required-features = ["link"]
 [[test]]
 name = "repo_sources"
 required-features = ["sources", "fake"]
+
+# The screen way is its own crate (it depends on the OS contract only, not on the kernel-wave crates above); the root package is a member too.
+[workspace]
+members = ["crates/fs-os-linux-screen"]
+resolver = "3"

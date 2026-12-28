@@ -1,0 +1,3 @@
+# fs-os-linux-screen
+
+The screen way of Linux for the operating-system contract `fs-os-contract` (written with AI help, Claude Sonnet 5.5). First slice: ONE window of our own process, grabbed through X11 (feature `x11`, the foreign crate `xcap` unchanged behind one file), only against a consent proof that this crate makes for a window whose owner process the OS measured to be ours (never a title). A window of another program gets no proof; a minimized window, or one with another window over it, is refused; a whole screen and the Wayland portal are not offered yet. The contract's fixed procedure `grab` is not overridden here.

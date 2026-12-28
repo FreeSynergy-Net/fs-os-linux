@@ -1,0 +1,25 @@
+[package]
+name = "fs-os-linux-screen"
+description = "The screen way of Linux for the OS contract: one window of our own process grabbed through X11 (xcap), only against a consent proof"
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.97.1"
+repository = "https://github.com/FreeSynergy-Net/fs-os-linux"
+publish = ["freesynergy"]
+
+[features]
+# The X11 way through the foreign crate `xcap` (unchanged; wrapped in one file). ADDITIVE, off by default.
+x11 = ["dep:xcap"]
+
+[dependencies]
+fs-os-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "time"] }
+xcap = { version = "=0.9.11", optional = true }
+
+[lints.rust]
+# The dev-only fakes of `fs-os-contract` sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS).
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_os_fake)'] }

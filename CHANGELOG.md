@@ -2,6 +2,10 @@
 
 Version = tag (`v<x.y.z>`).
 
+## Unreleased
+
+- **Added (AI-written, Claude Sonnet 5.5): the crate `fs-os-linux-screen`** (a workspace member): the screen part of Linux for the OS contract, first slice: one window of our own process through X11 (feature `x11`, `xcap` unchanged behind one file). The node writes `ways`, `now`, `ask_consent`, `window_facts` and `pixels_of` only, never `grab`; a window of another program gets no proof, a covered or minimized window is refused.
+
 ## 0.1.0
 
 - Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). Added: the rpm install kind (`rpm` feature) and the modules `privilege` and `family`; the version moves to 0.1.0 because a cargo caret on 0.0.1 would not admit 0.0.2 (the 0.0.x line breaks at every step).
