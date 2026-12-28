@@ -5,6 +5,12 @@ use std::path::Path;
 
 const FORBIDDEN: [&str; 2] = ["fs_core_os::kit", "made_up_for_kit"];
 
+/// A braced import (`use fs_core_os::{kit::X}`) names the kit without the whole path on one word.
+fn names(line: &str, word: &str) -> bool {
+    line.contains(word)
+        || (word == "fs_core_os::kit" && line.contains("fs_core_os::{") && line.contains("kit"))
+}
+
 fn is_test_file(path: &Path) -> bool {
     let name = path
         .file_name()
@@ -23,7 +29,7 @@ fn visit(dir: &Path, found: &mut Vec<String>) {
             for word in FORBIDDEN {
                 if text
                     .lines()
-                    .any(|line| !line.trim_start().starts_with("//") && line.contains(word))
+                    .any(|line| !line.trim_start().starts_with("//") && names(line, word))
                 {
                     found.push(format!("{} names {word}", path.display()));
                 }
