@@ -47,7 +47,10 @@ pub struct Rpm {
     pub(crate) prepared: crate::packages::rpm::prepared::Prepared,
     /// A tool made up for the tests (the kernel proves a real file; a test has none): never set in a release.
     #[cfg(all(test, fs_core_os_fake))]
-    pub(crate) made_up_tool: Option<(std::path::PathBuf, fn(&std::path::Path) -> fs_core_os::TrustedTool)>,
+    pub(crate) made_up_tool: Option<(
+        std::path::PathBuf,
+        fn(&std::path::Path) -> fs_core_os::TrustedTool,
+    )>,
 }
 
 /// The ids of `off`, each checked as a plain repository id: none can be read as an option of `dnf`.

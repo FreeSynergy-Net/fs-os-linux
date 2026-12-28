@@ -45,7 +45,7 @@ fn held(locks: &str, file: &str) -> bool {
     })
 }
 
-/// For the tests of this module: the same question on text.
+#[cfg(all(unix, test, fs_core_os_fake))]
 #[cfg(all(unix, test))]
 pub(crate) fn held_for_tests(locks: &str, file: &str) -> bool {
     held(locks, file)
