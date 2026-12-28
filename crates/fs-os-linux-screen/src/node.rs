@@ -7,8 +7,9 @@
 use fs_core_time::{BootId, Ticks};
 use fs_os_contract::sealed::Sealed;
 use fs_os_contract::{
-    Answer, AwayReason, ConsentKind, ConsentProof, ConsentRequest, Pixels, Refusal, RefusedReason,
-    ScreenPart, ScreenTarget, ScreenWays, Spent, WindowFacts, WindowId, away,
+    Answer, AwayReason, ConsentKind, ConsentRequest, Pixels, Refusal, RefusedReason, ScreenPart,
+    ScreenTarget, ScreenWays, Spent, WindowFacts, WindowGrab, WindowId, WindowOwner, WindowView,
+    away,
 };
 
 use crate::boot;
@@ -66,7 +67,7 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
         boot::now().ok_or(Refusal::Away(AwayReason::NoScreen))
     }
 
-    fn ask_consent(&self, request: ConsentRequest) -> Answer<ConsentProof> {
+    fn consent_of(&self, request: &ConsentRequest) -> Answer<ConsentKind> {
         let ScreenTarget::Window(window) = request.target else {
             return away(AwayReason::NoScreen);
         };
@@ -74,12 +75,7 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
         if one.pid != Some(self.process) {
             return Err(Refusal::Refused(RefusedReason::NotTrusted));
         }
-        Ok(ConsentProof::new(
-            request.target,
-            ConsentKind::OwnWindow,
-            request.take,
-            self.now()?,
-        ))
+        Ok(ConsentKind::OwnWindow)
     }
 
     fn window_facts(&self, window: WindowId) -> Answer<WindowFacts> {
@@ -92,30 +88,30 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
                     && other.z > one.z
                     && (!other.readable || other.overlaps(&one))
             });
+        let owner = if one.pid == Some(self.process) {
+            WindowOwner::Ours
+        } else {
+            WindowOwner::Foreign
+        };
+        let view = if one.minimized {
+            WindowView::Minimized
+        } else if covered {
+            WindowView::Covered
+        } else {
+            WindowView::Clear
+        };
         // this source reads the window from the screen, not from its own buffer: a cover would be in the picture
-        Ok(WindowFacts::new(
-            one.pid == Some(self.process),
-            one.minimized,
-            covered,
-            false,
-        ))
+        Ok(WindowFacts {
+            owner,
+            view,
+            grab: WindowGrab::Region,
+        })
     }
 
     fn pixels_of(&self, spent: &Spent) -> Answer<Pixels> {
         let ScreenTarget::Window(window) = spent.target() else {
             return away(AwayReason::NoScreen);
         };
-        // the owner and the cover are read again at the grab: a window id may have been reused since the facts were read
-        let facts = self.window_facts(window)?;
-        if spent.kind() == ConsentKind::OwnWindow && !facts.ours {
-            return Err(Refusal::Refused(RefusedReason::NotOurWindow));
-        }
-        if facts.minimized {
-            return Err(Refusal::Refused(RefusedReason::Minimized));
-        }
-        if facts.covered && !facts.own_buffer {
-            return Err(Refusal::Refused(RefusedReason::Covered));
-        }
         let (width, height, rgba) = self.source.pixels(window.0).map_err(Refusal::Refused)?;
         Pixels::new(width, height, rgba).map_err(Refusal::Refused)
     }

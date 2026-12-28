@@ -6,7 +6,7 @@
 
 use fs_os_contract::{
     Answer, ConsentKind, ConsentRequest, Refusal, RefusedReason, ScreenPart, ScreenTarget, TakeId,
-    WindowId,
+    WindowId, ask_consent, grab,
 };
 use fs_os_linux_screen::{LinuxScreen, WindowInfo, WindowSource};
 
@@ -86,9 +86,9 @@ fn code<T>(answer: &Answer<T>) -> &'static str {
 #[test]
 fn a_window_of_our_process_is_grabbed_with_its_proof() {
     let screen = node(vec![window(1, OURS, 0, 5)]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
     assert_eq!(proof.kind(), ConsentKind::OwnWindow);
-    let picture = screen.grab(proof, &TAKE).expect("a picture");
+    let picture = grab(&screen, proof, &TAKE).expect("a picture");
     assert_eq!(picture.consent(), ConsentKind::OwnWindow);
     assert_eq!(
         (picture.pixels().width(), picture.pixels().height()),
@@ -99,20 +99,20 @@ fn a_window_of_our_process_is_grabbed_with_its_proof() {
 #[test]
 fn a_window_of_another_process_gets_no_proof() {
     let screen = node(vec![window(2, OURS + 1, 0, 5)]);
-    assert_eq!(code(&screen.ask_consent(request(2))), "not-trusted");
+    assert_eq!(code(&ask_consent(&screen, &request(2))), "not-trusted");
 }
 
 #[test]
 fn an_unknown_window_is_gone() {
     let screen = node(vec![window(1, OURS, 0, 5)]);
-    assert_eq!(code(&screen.ask_consent(request(9))), "gone");
+    assert_eq!(code(&ask_consent(&screen, &request(9))), "gone");
 }
 
 #[test]
 fn a_window_with_another_window_over_it_is_refused() {
     let screen = node(vec![window(1, OURS, 0, 1), window(2, OURS + 1, 2, 9)]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert_eq!(code(&screen.grab(proof, &TAKE)), "covered");
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert_eq!(code(&grab(&screen, proof, &TAKE)), "covered");
 }
 
 #[test]
@@ -122,8 +122,8 @@ fn a_window_under_a_far_window_or_over_a_near_one_is_not_covered() {
         window(2, OURS + 1, 100, 9),
         window(3, OURS + 1, 2, 1),
     ]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert!(screen.grab(proof, &TAKE).is_ok());
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert!(grab(&screen, proof, &TAKE).is_ok());
 }
 
 #[test]
@@ -131,8 +131,8 @@ fn a_minimized_cover_does_not_cover() {
     let mut cover = window(2, OURS + 1, 2, 9);
     cover.minimized = true;
     let screen = node(vec![window(1, OURS, 0, 1), cover]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert!(screen.grab(proof, &TAKE).is_ok());
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert!(grab(&screen, proof, &TAKE).is_ok());
 }
 
 #[test]
@@ -140,15 +140,15 @@ fn a_minimized_window_of_ours_is_refused() {
     let mut mine = window(1, OURS, 0, 5);
     mine.minimized = true;
     let screen = node(vec![mine]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert_eq!(code(&screen.grab(proof, &TAKE)), "minimized");
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert_eq!(code(&grab(&screen, proof, &TAKE)), "minimized");
 }
 
 #[test]
 fn a_proof_of_one_take_is_refused_for_another() {
     let screen = node(vec![window(1, OURS, 0, 5)]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert_eq!(code(&screen.grab(proof, &TakeId([8; 16]))), "wrong-take");
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert_eq!(code(&grab(&screen, proof, &TakeId([8; 16]))), "wrong-take");
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn a_whole_screen_is_not_offered() {
         target: ScreenTarget::Screen(fs_os_contract::ScreenId(0)),
         take: TAKE,
     };
-    assert_eq!(code(&screen.ask_consent(asked)), "no-screen");
+    assert_eq!(code(&ask_consent(&screen, &asked)), "no-screen");
 }
 
 #[test]
@@ -174,7 +174,7 @@ fn a_window_whose_owner_the_server_cannot_say_gets_no_proof() {
     let mut claimed = window(1, OURS, 0, 5);
     claimed.pid = None;
     let screen = node(vec![claimed]);
-    assert_eq!(code(&screen.ask_consent(request(1))), "not-trusted");
+    assert_eq!(code(&ask_consent(&screen, &request(1))), "not-trusted");
 }
 
 #[test]
@@ -182,8 +182,8 @@ fn an_unreadable_window_above_ours_counts_as_a_cover_wherever_it_is() {
     let mut unknown = window(2, OURS + 1, 500, 9);
     unknown.readable = false;
     let screen = node(vec![window(1, OURS, 0, 1), unknown]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert_eq!(code(&screen.grab(proof, &TAKE)), "covered");
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert_eq!(code(&grab(&screen, proof, &TAKE)), "covered");
 }
 
 #[test]
@@ -191,13 +191,13 @@ fn an_unreadable_window_below_ours_is_no_cover() {
     let mut unknown = window(2, OURS + 1, 500, 0);
     unknown.readable = false;
     let screen = node(vec![window(1, OURS, 0, 1), unknown]);
-    let proof = screen.ask_consent(request(1)).expect("a proof");
-    assert!(screen.grab(proof, &TAKE).is_ok());
+    let proof = ask_consent(&screen, &request(1)).expect("a proof");
+    assert!(grab(&screen, proof, &TAKE).is_ok());
 }
 
 #[test]
 fn a_window_that_holds_another_owners_window_is_refused() {
     let screen = node(vec![window(EMBEDDING, OURS, 0, 5)]);
-    let proof = screen.ask_consent(request(EMBEDDING)).expect("a proof");
-    assert_eq!(code(&screen.grab(proof, &TAKE)), "covered");
+    let proof = ask_consent(&screen, &request(EMBEDDING)).expect("a proof");
+    assert_eq!(code(&grab(&screen, proof, &TAKE)), "covered");
 }

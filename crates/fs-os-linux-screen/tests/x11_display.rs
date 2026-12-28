@@ -7,7 +7,7 @@
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
-use fs_os_contract::{ConsentRequest, ScreenPart, ScreenTarget, TakeId, WindowId};
+use fs_os_contract::{ConsentRequest, ScreenTarget, TakeId, WindowId, ask_consent, grab};
 use fs_os_linux_screen::{LinuxScreen, X11Windows};
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{ConnectionExt, CreateWindowAux, WindowClass};
@@ -87,8 +87,8 @@ fn the_server_measures_the_owner_and_an_overlay_is_a_cover() {
     let ours = window(&conn, 10, 100, 0x00ff_0000);
     let screen = LinuxScreen::new(X11Windows::on_display(&server.display).expect("a display"));
     // our own window, nothing over it: a proof and the red pixels
-    let proof = screen.ask_consent(request(ours)).expect("a proof");
-    let picture = screen.grab(proof, &TAKE).expect("a picture");
+    let proof = ask_consent(&screen, &request(ours)).expect("a proof");
+    let picture = grab(&screen, proof, &TAKE).expect("a picture");
     assert_eq!(
         (picture.pixels().width(), picture.pixels().height()),
         (100, 100)
@@ -96,8 +96,8 @@ fn the_server_measures_the_owner_and_an_overlay_is_a_cover() {
     assert_eq!(&picture.pixels().rgba()[..4], &[255, 0, 0, 255]);
     // a window over it (override-redirect: no window manager lists it): a cover
     let _over = window(&conn, 60, 100, 0x0000_ff00);
-    let proof = screen.ask_consent(request(ours)).expect("a proof");
-    let refused = screen.grab(proof, &TAKE).expect_err("covered");
+    let proof = ask_consent(&screen, &request(ours)).expect("a proof");
+    let refused = grab(&screen, proof, &TAKE).expect_err("covered");
     assert_eq!(refused.code(), "covered");
 }
 
@@ -129,6 +129,6 @@ fn a_window_of_another_program_gets_no_proof() {
     let _ = other.wait();
     let foreign = foreign.expect("the window of the other program, owner measured by the server");
     let id = u32::try_from(foreign.id).expect("an id");
-    let refused = screen.ask_consent(request(id));
+    let refused = ask_consent(&screen, &request(id));
     assert_eq!(refused.expect_err("no proof").code(), "not-trusted");
 }
