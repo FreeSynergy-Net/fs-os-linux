@@ -37,7 +37,7 @@ fake = []
 fs-kernel-os = { version = "0.10.0", registry = "freesynergy", optional = true }
 # The package port (trait, typed values, elevation path, `Native`): the OS part of the new core; the kinds are strategies of it.
 fs-core-os = { version = "0.1.0", registry = "freesynergy", optional = true }
-fs-core-value = { version = "0.3.0", registry = "freesynergy", optional = true }
+fs-core-value = { version = "0.4.0", registry = "freesynergy", optional = true }
 # `ProviderName`: the program a socket is named for.
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy", optional = true }
 # `create_private` and `first_open_ancestor`: the private folder rules shared with the data folder check of the door.
