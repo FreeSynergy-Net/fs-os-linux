@@ -4,7 +4,8 @@
 //! never trusted: the owner process is measured by the server (the XRes extension, local clients only), the stacking order and the
 //! windows over ours are read with QueryTree of the root (override-redirect windows, notifications and menus included), and a window whose facts
 //! cannot be read is listed as unreadable, which counts as a cover. The way is offered only for a plain X11 session: under a Wayland session
-//! (XWayland) native windows are in no X list, so the cover test would be blind and the way answers `None`.
+//! (XWayland: by the environment AND by the server's own extension `XWAYLAND`) native windows are in no X list, so the cover test would
+//! be blind and the way answers `None`.
 //! UNVERIFIED on a real desktop display: the rows ran against nothing but the fake source; the display rows (`tests/x11_display.rs`) need `Xvfb`.
 
 use fs_os_contract::RefusedReason;
@@ -15,8 +16,8 @@ use x11rb::rust_connection::RustConnection;
 
 use crate::source::{WindowInfo, WindowSource};
 
-/// The room one top-level window leaves for the windows inside it, so a window inside a frame is above the frame.
-const SLOT: i32 = 1000;
+/// The most windows below one window that are looked at; more than that counts as a window of another owner.
+const MOST_BELOW: usize = 4096;
 
 /// The windows of one X server.
 pub struct X11Windows {
@@ -46,6 +47,12 @@ impl X11Windows {
     fn connect(display: Option<&str>) -> Option<Self> {
         let (conn, screen) = RustConnection::connect(display).ok()?;
         let root = conn.setup().roots.get(screen)?.root;
+        // an XWayland server has the extension of that name: native Wayland windows are in no X list there, so the cover test is blind;
+        // a failed query answers the same (never guessed)
+        let xwayland = conn.query_extension(b"XWAYLAND").ok()?.reply().ok()?;
+        if xwayland.present {
+            return None;
+        }
         Some(Self { conn, root })
     }
 
@@ -58,7 +65,7 @@ impl X11Windows {
         reply.ids.first()?.value.first().copied()
     }
 
-    fn info(&self, window: Window, z: i32) -> WindowInfo {
+    fn info(&self, window: Window, z: (u32, u32)) -> WindowInfo {
         let unreadable = WindowInfo {
             id: u64::from(window),
             pid: None,
@@ -130,21 +137,55 @@ impl WindowSource for X11Windows {
         // QueryTree lists the children of a window from the bottom of the stack to the top; a client window sits one level below the
         // frame of the window manager, so the children of every top-level window are listed above their frame
         for (at, top) in self.children(self.root)?.into_iter().enumerate() {
-            let base = i32::try_from(at).ok()?.checked_mul(SLOT)?;
-            all.push(self.info(top, base));
+            let top_at = u32::try_from(at).ok()?;
+            all.push(self.info(top, (top_at, 0)));
             for (inner, child) in self
                 .children(top)
                 .unwrap_or_default()
                 .into_iter()
                 .enumerate()
             {
-                let z = base
-                    .checked_add(i32::try_from(inner).ok()?)?
-                    .checked_add(1)?;
-                all.push(self.info(child, z));
+                let inner_at = u32::try_from(inner).ok()?.checked_add(1)?;
+                all.push(self.info(child, (top_at, inner_at)));
             }
         }
         Some(all)
+    }
+
+    fn holds_other_owner(&self, id: u64, owner: u32) -> bool {
+        let Ok(window) = Window::try_from(id) else {
+            return true;
+        };
+        let mut seen = 0_usize;
+        let mut open = vec![window];
+        while let Some(next) = open.pop() {
+            let Some(children) = self.children(next) else {
+                return true;
+            };
+            for child in children {
+                seen += 1;
+                if seen > MOST_BELOW {
+                    return true;
+                }
+                let shown = self
+                    .conn
+                    .get_window_attributes(child)
+                    .ok()
+                    .and_then(|c| c.reply().ok())
+                    .map(|a| a.map_state == MapState::VIEWABLE);
+                match shown {
+                    None => return true,
+                    Some(false) => {}
+                    Some(true) => {
+                        if self.owner(child) != Some(owner) {
+                            return true;
+                        }
+                        open.push(child);
+                    }
+                }
+            }
+        }
+        false
     }
 
     fn pixels(&self, id: u64) -> Result<(u32, u32, Vec<u8>), RefusedReason> {
@@ -173,7 +214,11 @@ impl WindowSource for X11Windows {
             .and_then(|c| c.reply().ok())
             .ok_or(RefusedReason::Unlookable)?;
         let (width, height) = (u32::from(geometry.width), u32::from(geometry.height));
-        let wanted = usize::try_from(width * height * 4).map_err(|_| RefusedReason::TooLarge)?;
+        let wanted = u64::from(width)
+            .checked_mul(u64::from(height))
+            .and_then(|n| n.checked_mul(4))
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or(RefusedReason::TooLarge)?;
         if image.data.len() != wanted {
             return Err(RefusedReason::Unlookable);
         }

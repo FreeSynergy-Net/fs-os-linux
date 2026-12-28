@@ -84,12 +84,14 @@ impl<S: WindowSource> ScreenPart for LinuxScreen<S> {
 
     fn window_facts(&self, window: WindowId) -> Answer<WindowFacts> {
         let (one, all) = self.find(window)?;
-        let covered = all.iter().any(|other| {
-            other.id != one.id
-                && !other.minimized
-                && other.z > one.z
-                && (!other.readable || other.overlaps(&one))
-        });
+        let embedded = self.source.holds_other_owner(one.id, self.process);
+        let covered = embedded
+            || all.iter().any(|other| {
+                other.id != one.id
+                    && !other.minimized
+                    && other.z > one.z
+                    && (!other.readable || other.overlaps(&one))
+            });
         // this source reads the window from the screen, not from its own buffer: a cover would be in the picture
         Ok(WindowFacts::new(
             one.pid == Some(self.process),

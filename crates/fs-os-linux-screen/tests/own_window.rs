@@ -11,6 +11,8 @@ use fs_os_contract::{
 use fs_os_linux_screen::{LinuxScreen, WindowInfo, WindowSource};
 
 const OURS: u32 = 4242;
+/// The id of the window that holds a window of another owner inside it.
+const EMBEDDING: u64 = 77;
 const TAKE: TakeId = TakeId([7; 16]);
 
 #[derive(Clone)]
@@ -19,6 +21,10 @@ struct Fake(Vec<WindowInfo>);
 impl WindowSource for Fake {
     fn windows(&self) -> Option<Vec<WindowInfo>> {
         Some(self.0.clone())
+    }
+
+    fn holds_other_owner(&self, id: u64, _owner: u32) -> bool {
+        id == EMBEDDING
     }
 
     fn pixels(&self, id: u64) -> Result<(u32, u32, Vec<u8>), RefusedReason> {
@@ -39,12 +45,16 @@ impl WindowSource for NoDisplay {
         None
     }
 
+    fn holds_other_owner(&self, _id: u64, _owner: u32) -> bool {
+        true
+    }
+
     fn pixels(&self, _id: u64) -> Result<(u32, u32, Vec<u8>), RefusedReason> {
         Err(RefusedReason::Unlookable)
     }
 }
 
-fn window(id: u64, pid: u32, x: i32, z: i32) -> WindowInfo {
+fn window(id: u64, pid: u32, x: i32, z: u32) -> WindowInfo {
     WindowInfo {
         id,
         pid: Some(pid),
@@ -52,7 +62,7 @@ fn window(id: u64, pid: u32, x: i32, z: i32) -> WindowInfo {
         y: 0,
         width: 4,
         height: 2,
-        z,
+        z: (z, 0),
         minimized: false,
         readable: true,
     }
@@ -183,4 +193,11 @@ fn an_unreadable_window_below_ours_is_no_cover() {
     let screen = node(vec![window(1, OURS, 0, 1), unknown]);
     let proof = screen.ask_consent(request(1)).expect("a proof");
     assert!(screen.grab(proof, &TAKE).is_ok());
+}
+
+#[test]
+fn a_window_that_holds_another_owners_window_is_refused() {
+    let screen = node(vec![window(EMBEDDING, OURS, 0, 5)]);
+    let proof = screen.ask_consent(request(EMBEDDING)).expect("a proof");
+    assert_eq!(code(&screen.grab(proof, &TAKE)), "covered");
 }

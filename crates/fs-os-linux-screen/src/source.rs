@@ -21,8 +21,9 @@ pub struct WindowInfo {
     pub width: u32,
     /// The height.
     pub height: u32,
-    /// The stacking order of the server: a window with a larger value lies over one with a smaller value.
-    pub z: i32,
+    /// The stacking order of the server as (top-level window, window inside it), each counted from the bottom of the stack: a window
+    /// with a larger pair lies over one with a smaller pair.
+    pub z: (u32, u32),
     /// The window is minimized or not shown.
     pub minimized: bool,
     /// The facts of the window could be read; a window that could not be read counts as a cover wherever it is above another window.
@@ -48,6 +49,10 @@ impl WindowInfo {
 pub trait WindowSource {
     /// Every window the way can see; `None` when the way cannot reach the windowing system (no display).
     fn windows(&self) -> Option<Vec<WindowInfo>>;
+
+    /// Does the window hold a shown window of another owner than `owner` anywhere below it (an embedded window), or one that cannot
+    /// be read? Its pixels would then be in the picture of this window.
+    fn holds_other_owner(&self, id: u64, owner: u32) -> bool;
 
     /// The pixels of one window as RGBA, row by row: width, height, bytes.
     ///
