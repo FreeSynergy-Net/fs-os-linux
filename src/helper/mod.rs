@@ -12,17 +12,21 @@
 mod argv;
 mod checks;
 mod copy;
+mod entry;
 mod ledger;
 mod reason;
 mod run;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_entry;
+#[cfg(test)]
 mod tests_run;
 
 pub use argv::{DNF5, command_for};
 pub use checks::check_plan;
 pub use copy::{StagedCopy, copy_staged};
+pub use entry::{LoadedPlan, PlanLoader, enter, person_from_env, plan_id_from_args};
 pub use ledger::{Ledger, MAX_LEDGER_ENTRIES};
 pub use run::{Places, ProcessRunner, Runner, run_plan};
 
