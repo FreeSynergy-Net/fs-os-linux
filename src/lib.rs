@@ -33,5 +33,5 @@ pub mod repo_sources;
 #[cfg(feature = "family")]
 pub mod family;
 
-#[cfg(feature = "rpm")]
+#[cfg(any(feature = "rpm", feature = "deb"))]
 pub mod packages;

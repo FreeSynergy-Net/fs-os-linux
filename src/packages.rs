@@ -6,3 +6,6 @@
 
 #[cfg(feature = "rpm")]
 pub mod rpm;
+
+#[cfg(feature = "deb")]
+pub mod deb;
