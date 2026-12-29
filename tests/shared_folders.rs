@@ -14,7 +14,7 @@ fn paths() -> Vec<&'static str> {
 #[test]
 fn every_path_is_absolute_plain_and_listed_once_after_its_parent() {
     let list = paths();
-    assert!(!list.is_empty());
+    assert_ne!(list.len(), 0, "the list names no folder");
     for (index, path) in list.iter().enumerate() {
         assert!(path.starts_with('/'), "{path}");
         assert!(!path.ends_with('/') && !path.contains("//"), "{path}");
@@ -45,7 +45,7 @@ fn every_freesynergy_anchor_of_the_places_is_in_the_list() {
                 || text.starts_with("/usr/share/freesynergy")
         })
         .collect();
-    assert!(!anchors.is_empty());
+    assert_ne!(anchors.len(), 0, "no anchor found in places.rs");
     for anchor in anchors {
         assert!(
             list.contains(&anchor),
