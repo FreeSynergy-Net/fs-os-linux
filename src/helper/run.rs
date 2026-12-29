@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use fs_core_os::{InstallPlan, PlanId, PlanStep};
+use fs_core_os::{InstallPlan, PlanId, PlanStep, UserId};
 use fs_core_time::{BootId, Ticks};
 
 use super::{Ledger, Reason, check_plan, command_for, copy_staged};
@@ -101,6 +101,9 @@ pub fn run_plan(
 ) -> Result<(), Reason> {
     let plan = InstallPlan::parse(bytes).map_err(|_| Reason::BadPlan)?;
     check_plan(&plan, bytes, asked, boot, now)?;
+    if plan.user() != &UserId::from_unix_uid(places.person) {
+        return Err(Reason::OtherUser);
+    }
     Ledger::open(&places.ledger, places.root)?.claim(
         plan.nonce(),
         plan.expires().elapsed().as_secs(),

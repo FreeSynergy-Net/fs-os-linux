@@ -95,13 +95,14 @@ fn the_loader_is_asked_for_the_person_of_the_prompt_and_the_bytes_are_checked_ag
     let id = PlanId::of_plan(text.as_bytes()).to_hex();
     let boot = BootId::parse("boot1").expect("boot");
     let now = Ticks::since_boot(Duration::from_secs(10));
+    let person_text = me().to_string();
     let loader = Scripted {
         bytes: text.clone().into_bytes(),
         asked_for: RefCell::default(),
     };
     enter(
         &os(&["helper", &id]),
-        Some(OsStr::new("1234")),
+        Some(OsStr::new(&person_text)),
         &loader,
         &boot,
         now,
@@ -109,7 +110,7 @@ fn the_loader_is_asked_for_the_person_of_the_prompt_and_the_bytes_are_checked_ag
         &Never,
     )
     .expect("a run");
-    assert_eq!(*loader.asked_for.borrow(), Some(1234));
+    assert_eq!(*loader.asked_for.borrow(), Some(me()));
     // a loader that hands over bytes of ANOTHER plan is caught by the id check
     let other = Scripted {
         bytes: format!("{text} ").into_bytes(),
@@ -118,7 +119,7 @@ fn the_loader_is_asked_for_the_person_of_the_prompt_and_the_bytes_are_checked_ag
     assert_eq!(
         enter(
             &os(&["helper", &id]),
-            Some(OsStr::new("1234")),
+            Some(OsStr::new(&person_text)),
             &other,
             &boot,
             now,

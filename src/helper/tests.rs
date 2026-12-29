@@ -30,7 +30,8 @@ pub(super) fn digest_of(bytes: &[u8]) -> Digest {
 
 pub(super) fn plan_text(expires: u64, step: &str) -> String {
     format!(
-        "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nboot = \"boot1\"\nexpires = {expires}\n\n[[step]]\n{step}"
+        "format = \"fs-install-plan/2\"\nnonce = \"000102030405060708090a0b0c0d0e0f\"\nuser = \"unix:{USER}\"\nboot = \"boot1\"\nexpires = {expires}\n\n[[step]]\n{step}",
+        USER = me()
     )
 }
 

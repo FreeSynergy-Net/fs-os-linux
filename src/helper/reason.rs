@@ -10,6 +10,8 @@ pub enum Reason {
     IdDiffers,
     /// The plan is for another boot.
     OtherBoot,
+    /// The plan is for another user than the person the elevation prompt names.
+    OtherUser,
     /// The plan holds no longer.
     Expired,
     /// The nonce was claimed before (a replay).

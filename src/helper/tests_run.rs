@@ -129,3 +129,22 @@ fn a_failing_step_ends_the_run_and_a_wrong_id_runs_nothing() {
         Err(Reason::BadPlan)
     );
 }
+
+#[test]
+fn a_plan_for_another_user_runs_nothing_and_claims_nothing() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let mut places = places(scratch.path());
+    places.person = me().wrapping_add(1);
+    let text = plan_text(600, REMOVE);
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    assert_eq!(
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
+        Err(Reason::OtherUser)
+    );
+    assert!(runner.lines.borrow().is_empty());
+    assert_eq!(
+        std::fs::read_dir(&places.ledger).expect("ledger").count(),
+        0
+    );
+}
