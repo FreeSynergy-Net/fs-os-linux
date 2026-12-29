@@ -1,6 +1,6 @@
 //! Elevation on Linux: ONE command per ask through polkit's `pkexec`, the person asked every time.
 //!
-//! Pattern: Strategy (the `Privilege` of the family Linux; the floor is in `fs_kernel_os::Privilege`: one command per ask, asked every
+//! Pattern: Strategy (the `Privilege` of the family Linux; the floor is in `fs_core_os::Privilege`: one command per ask, asked every
 //! time, nothing cached, never silent). The program is a `TrustedProgram` (proved by `Places`); `pkexec` itself is a constant of this
 //! crate and is started by its absolute path, never by a PATH search, with no shell and the arguments as separate values. Nothing here
 //! reads the environment to decide anything: `pkexec` cleans the environment of the elevated program itself.
@@ -12,7 +12,7 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use fs_kernel_os::{ElevatedRun, Ended, Finished, OsRefusal, Privilege, RunOutput, TailBuffer};
+use fs_core_os::{ElevatedRun, Ended, Finished, OsRefusal, Privilege, RunOutput, TailBuffer};
 
 /// The tool, by its absolute path (a constant of this crate, never from data, argv or a search path).
 pub const PKEXEC: &str = "/usr/bin/pkexec";
@@ -63,7 +63,7 @@ impl Default for Pkexec {
 /// The command line of one elevation: the program, then its arguments, as separate values (no shell, nothing joined into text).
 #[must_use]
 pub fn command_line(run: &ElevatedRun) -> Vec<OsString> {
-    let mut line = vec![run.program().path().as_os_str().to_owned()];
+    let mut line = vec![run.program().identity().path().as_os_str().to_owned()];
     line.extend(run.arguments().iter().cloned());
     line
 }
@@ -103,7 +103,7 @@ pub fn pkexec_command(run: &ElevatedRun) -> Command {
         .arg(program)
         .args(line)
         .stdin(Stdio::null());
-    for name in fs_kernel_os::START_ENV {
+    for name in fs_core_os::START_ENV {
         if let Some(value) = std::env::var_os(name) {
             command.env(name, value);
         }
@@ -115,7 +115,7 @@ impl Privilege for Pkexec {
     fn ask(&self, run: &ElevatedRun) -> Result<Finished, OsRefusal> {
         // The file that was checked is the file that is run: compared right before the run (pkexec resolves the path itself, so a swap
         // in the tiny gap after this look cannot be closed from here: card), and a proof without a file never runs.
-        let seen = std::fs::symlink_metadata(run.program().path())
+        let seen = std::fs::symlink_metadata(run.program().identity().path())
             .map_err(|_| OsRefusal::cannot_prove("the program cannot be looked at"))?;
         crate::identity::same_file(run.program().identity(), &seen)?;
         run_bounded(pkexec_command(run), self.limit)

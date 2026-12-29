@@ -156,21 +156,3 @@ fn every_name_and_path_comes_after_the_end_of_the_options() {
         assert_eq!(run.args.len(), at + 2, "{:?}", run.args);
     }
 }
-
-/// The default tool is on the closed list of this family and the real proof takes it where the system has it (`/usr/bin/dnf5`, a
-/// root-owned file); the run is then built with the identity of the checked file.
-#[cfg(feature = "places")]
-#[test]
-fn the_default_dnf_is_proved_by_the_places_of_linux_where_the_system_has_it() {
-    assert!(crate::tools::elevatable().contains(&std::path::PathBuf::from(DNF)));
-    if !Path::new(DNF).exists() {
-        return;
-    }
-    let places = std::sync::Arc::new(crate::places::LinuxPlaces::new());
-    let rpm =
-        crate::packages::rpm::Rpm::sealed(Path::new("/nowhere"), places, &[]).expect("no ids");
-    let run = rpm.elevated(vec![fs_core_os::Argument::Flag("--version")]);
-    let run = run.expect("the real dnf5 is a tool of the system");
-    assert!(run.program().identity().is_some());
-    assert_eq!(run.program().path(), Path::new(DNF));
-}

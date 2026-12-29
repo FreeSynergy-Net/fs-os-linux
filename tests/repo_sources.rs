@@ -6,7 +6,7 @@ use std::fs;
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::path::Path;
 
-use fs_kernel_os::Anchor;
+use fs_core_os::Anchor;
 use fs_os_linux::repo_sources::{
     Ignored, Limits, UrlKind, read_dnf_sources, read_dnf_sources_with,
 };

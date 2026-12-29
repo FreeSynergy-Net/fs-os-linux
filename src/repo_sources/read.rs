@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::Read as _;
 use std::os::fd::OwnedFd;
 
-use fs_kernel_os::{Anchor, OsRefusal};
+use fs_core_os::{Anchor, OsRefusal};
 use rustix::fs::{Dir, Mode, OFlags};
 
 use super::facts::{DnfSources, Ignored, Limits, Notice};

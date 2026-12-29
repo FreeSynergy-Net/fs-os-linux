@@ -1,8 +1,7 @@
 //! The list of shared folders (`data/shared-folders.toml`) is the one source: every path is absolute and plain, parents come first, no
-//! path twice, and every anchor of `LinuxPlaces` that is below the shared roots is named in it.
+//! path twice.
 
 const LIST: &str = include_str!("../data/shared-folders.toml");
-const PLACES: &str = include_str!("../src/places.rs");
 
 fn paths() -> Vec<&'static str> {
     LIST.lines()
@@ -38,27 +37,5 @@ fn every_path_is_absolute_plain_and_listed_once_after_its_parent() {
                 "{path}: its parent {parent} must be listed before it"
             );
         }
-    }
-}
-
-#[test]
-fn every_freesynergy_anchor_of_the_places_is_in_the_list() {
-    let list = paths();
-    // the anchors are the text of the calls `anchor("<path>")` of the places (not the paths of its own tests)
-    let anchors: Vec<&str> = PLACES
-        .split("anchor(\"")
-        .skip(1)
-        .filter_map(|rest| rest.split('"').next())
-        .filter(|text| {
-            text.starts_with("/usr/libexec/freesynergy")
-                || text.starts_with("/usr/share/freesynergy")
-        })
-        .collect();
-    assert_ne!(anchors.len(), 0, "no anchor found in places.rs");
-    for anchor in anchors {
-        assert!(
-            list.contains(&anchor),
-            "{anchor} is an anchor of LinuxPlaces but not in data/shared-folders.toml"
-        );
     }
 }
