@@ -63,7 +63,8 @@ fn patches_with_a_path(text: &str) -> bool {
 }
 
 /// The registry index of every crate of ours: the ONE value `[registries.freesynergy] index` may have.
-const INDEX: &str = "\"https://github.com/FreeSynergy-Net/fs-crates\"";
+const INDEX: &str =
+    "\"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"";
 
 /// The keys a table of the cargo config may hold in a pushed tree (an ALLOW LIST: anything not named is refused). Profiles only
 /// tune the size of the debug output; the registry table names the one index. No other table, no dotted key, no inline table.
@@ -201,8 +202,7 @@ fn fixtures_the_patch_check_can_fail() {
 
 #[test]
 fn fixtures_the_config_check_can_fail() {
-    let registry =
-        "[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n";
+    let registry = "[registries.freesynergy]\nindex = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\n";
     for bad in [
         "paths = [\"../fs-x\"]\n",
         "[patch.freesynergy]\nfs-x = { path = \"../x\" }\n",
@@ -220,9 +220,9 @@ fn fixtures_the_config_check_can_fail() {
         "[http]\nproxy = \"http://evil.invalid\"\n",
         "[net]\ngit-fetch-with-cli = true\n",
         "[alias]\nb = \"build\"\n",
-        "[registries.freesynergy]\nindex = \"https://evil.invalid/fs-crates\"\n",
-        "[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\ntoken = \"x\"\n",
-        "[registries.other]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n",
+        "[registries.freesynergy]\nindex = \"https://evil.invalid/crates/\"\n",
+        "[registries.freesynergy]\nindex = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\ntoken = \"x\"\n",
+        "[registries.other]\nindex = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\n",
         "[profile.dev]\ndebug = [\"x\"]\n",
         "[profile.dev]\ndebug = { a = 1 }\n",
         "[profile.dev]\nrustflags = \"x\"\n",
