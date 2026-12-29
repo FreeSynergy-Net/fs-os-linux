@@ -7,6 +7,7 @@
 //! decision, no commands on the PATH, no menu entries.
 
 mod flags;
+mod list;
 mod object;
 mod read;
 mod tool;
@@ -18,5 +19,7 @@ pub use object::Deb;
 mod test_kit;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_list;
 #[cfg(test)]
 mod tests_security;

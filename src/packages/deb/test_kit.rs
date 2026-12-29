@@ -53,6 +53,15 @@ fn answer(system: &System, program: &str, args: &[&str]) -> Ended {
     if let Some((code, out)) = &system.query {
         return ended(*code, out);
     }
+    if args.len() == 2 && args[0] == "-W" {
+        // no name asked: the list of everything installed
+        let all: String = system
+            .installed
+            .iter()
+            .map(|(name, version)| format!("ii |{name}|{}\n", upstream(version)))
+            .collect();
+        return ended(0, &all);
+    }
     match system.installed.get(last) {
         Some(version) => ended(0, &format!("ii |{}\n", upstream(version))),
         None => ended(1, ""),

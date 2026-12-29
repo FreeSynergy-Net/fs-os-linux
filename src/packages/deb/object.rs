@@ -27,7 +27,7 @@ pub(crate) fn failed(detail: &str) -> Refusal {
 }
 
 const DPKG: &str = "/usr/bin/dpkg";
-const QUERY: &str = "/usr/bin/dpkg-query";
+pub(crate) const QUERY: &str = "/usr/bin/dpkg-query";
 pub(crate) const READ: &str = "/usr/bin/dpkg-deb";
 
 /// The `deb` system: how `dpkg` and `apt-get` are spoken to.
@@ -195,6 +195,14 @@ impl PackageSystem for Deb {
     /// and remove everything that matches).
     fn together(&self) -> Option<&dyn Together> {
         Some(self)
+    }
+
+    fn reach(&self) -> fs_os_contract::Reach {
+        Self::list_reach()
+    }
+
+    fn list_installed(&self) -> Result<fs_os_contract::InstalledList, Refusal> {
+        self.installed_list()
     }
 
     fn remove(&self, name: &PackageName, root: RootRun<'_>) -> Result<(), Refusal> {
