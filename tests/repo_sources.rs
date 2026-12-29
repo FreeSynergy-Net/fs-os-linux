@@ -123,7 +123,7 @@ fn the_default_wants_root_so_a_folder_this_user_owns_is_refused_whole() {
     // the production default: root only, so a file this user owns is a notice (skipped when this test runs as root)
     if me() != 0 {
         let found = read_dnf_sources(&place);
-        // the folder is the user's own too: refused as a whole, nothing is read (A4: a root file in a folder that is not root's is no root file)
+        // the folder is the user's own too: refused as a whole, nothing is read (a root file in a folder that is not root's is no root file)
         assert!(found.is_err());
     }
     let found = read_dnf_sources_with(&place, Limits::default().owned_by(me().wrapping_add(1)));
