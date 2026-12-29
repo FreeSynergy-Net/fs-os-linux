@@ -108,10 +108,10 @@ pub fn run_plan(
     }
     let installed = Installed::open(&places.installed, places.root)?;
     for step in plan.steps() {
-        if let PlanStep::Remove { name, .. } = step {
-            if !installed.contains(name) {
-                return Err(Reason::NotOurs);
-            }
+        if let PlanStep::Remove { name, .. } = step
+            && !installed.contains(name)
+        {
+            return Err(Reason::NotOurs);
         }
     }
     Ledger::open(&places.ledger, places.root)?.claim(

@@ -86,6 +86,8 @@ fn the_nonce_is_claimed_before_the_first_command_and_a_replay_runs_nothing() {
         runner.lines.borrow()[0],
         ["/usr/bin/dnf5", "remove", "-y", "--", "nano"]
     );
+    // The remove forgot the name; it is recorded again so the replay is judged by the nonce, not by the ledger of names.
+    ours(&places, "nano");
     let again = recording(&places.ledger, true);
     assert_eq!(
         run_plan(text.as_bytes(), &id, &boot(), now(), &places, &again),

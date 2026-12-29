@@ -75,10 +75,10 @@ pub fn enter(
 ) -> Result<(), Reason> {
     let id = plan_id_from_args(args)?;
     let person = person_from_env(person_value)?;
-    let loaded = loader.load(&id, person)?;
+    let verified = loader.load(&id, person)?;
     let places = Places {
         person,
         ..places.clone()
     };
-    run_plan(&loaded.bytes, &id, boot, now, &places, runner)
+    run_plan(&verified.bytes, &id, boot, now, &places, runner)
 }
