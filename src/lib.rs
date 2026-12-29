@@ -7,6 +7,9 @@
 
 pub mod tools;
 
+#[cfg(feature = "helper")]
+pub mod helper;
+
 #[cfg(feature = "privilege")]
 mod identity;
 

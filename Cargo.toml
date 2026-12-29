@@ -20,11 +20,16 @@ deb = ["dep:fs-core-os", "dep:fs-core-value", "dep:fs-lib-system-program"]
 # The package system `rpm` (module `packages::rpm`: rpm plus dnf, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
 rpm = ["dep:fs-core-os", "dep:fs-core-value", "dep:sha2", "dep:fs-lib-system-program"]
 
+# The install helper (module `helper`): the root-side code of an elevation, from a typed plan (checks, ledger of used nonces, the copy of the staged file, the root command). ADDITIVE, off by default.
+helper = ["dep:fs-core-os", "dep:fs-core-time", "dep:fs-core-value", "dep:sha2", "dep:rustix"]
+
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 # The start of a system program as the person (`rpm`, `rpmkeys`, the questions to `dnf`) and the private file handed to `dnf`: the kind `rpm`.
 fs-lib-system-program = { version = "0.1.0", registry = "freesynergy", optional = true }
 # The contract of the OS families: the package system, its values, the trusted tool and the elevated run (the kind `rpm`).
 fs-core-os = { version = "0.1.0", registry = "freesynergy", optional = true }
+# The boot id and ticks a plan is bound to.
+fs-core-time = { version = "0.4.0", registry = "freesynergy", optional = true }
 # `PackageName` and `Version`, the names the package system speaks in.
 fs-core-value = { version = "0.4.0", registry = "freesynergy", optional = true }
 # The SHA-256 of the files this kind writes for `dnf` (measured again before the file is asked and before it is installed).
