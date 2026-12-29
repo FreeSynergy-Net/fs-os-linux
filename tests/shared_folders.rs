@@ -14,6 +14,12 @@ fn paths() -> Vec<&'static str> {
 #[test]
 fn every_path_is_absolute_plain_and_listed_once_after_its_parent() {
     let list = paths();
+    // a table whose path is written another way (`path="..."`, extra spaces) would be missed by the line match: the counts must agree
+    assert_eq!(
+        LIST.matches("[[folder]]").count(),
+        list.len(),
+        "every [[folder]] table has its path in the form `path = \"...\"`"
+    );
     assert_ne!(list.len(), 0, "the list names no folder");
     for (index, path) in list.iter().enumerate() {
         assert!(path.starts_with('/'), "{path}");
