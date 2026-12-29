@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added (AI-written, Claude Sonnet 5.5): `data/shared-folders.toml`, the ONE list of the folders FreeSynergy shares on Linux (the anchors of `LinuxPlaces` and the package `freesynergy-filesystem` come from it), with rows that every path is plain, parents come first and every anchor of the places is in the list.
+
 Version = tag (`v<x.y.z>`).
 
 ## 0.1.0
