@@ -38,8 +38,11 @@ fn every_path_is_absolute_plain_and_listed_once_after_its_parent() {
 #[test]
 fn every_freesynergy_anchor_of_the_places_is_in_the_list() {
     let list = paths();
+    // the anchors are the text of the calls `anchor("<path>")` of the places (not the paths of its own tests)
     let anchors: Vec<&str> = PLACES
-        .split('"')
+        .split("anchor(\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
         .filter(|text| {
             text.starts_with("/usr/libexec/freesynergy")
                 || text.starts_with("/usr/share/freesynergy")
