@@ -28,6 +28,8 @@ pub enum Reason {
     BadPlan,
     /// A step's command ended with a failure.
     StepFailed,
+    /// The folder for the copy has less room than the plan's size.
+    NoSpace,
     /// A file operation or a start failed.
     Io,
 }

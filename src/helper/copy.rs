@@ -48,13 +48,18 @@ pub fn copy_staged(
     staging: &Path,
     name: &StagedName,
     digest: &Digest,
+    size: u64,
     person: u32,
     into: &Path,
     helper_owner: u32,
 ) -> Result<StagedCopy, Reason> {
     let source_folder = open_private_folder(staging, person)?;
     let target_folder = open_private_folder(into, helper_owner)?;
-    let source = open_staged(&source_folder, OsStr::new(name.as_str()), person)?;
+    let source = open_staged(&source_folder, OsStr::new(name.as_str()), person, size)?;
+    let room = rustix::fs::fstatvfs(&target_folder).map_err(|_| Reason::Io)?;
+    if room.f_bavail.saturating_mul(room.f_frsize) < size {
+        return Err(Reason::NoSpace);
+    }
     let file_name = format!("{digest}.rpm");
     let copy = rustix::fs::openat(
         &target_folder,
@@ -84,6 +89,9 @@ pub fn copy_staged(
         sum.update(&buffer[..read]);
         copy.write_all(&buffer[..read])
             .map_err(|_| undo(Reason::Io))?;
+    }
+    if total != size {
+        return Err(undo(Reason::StagedNotOk));
     }
     if digest_of(sum) != *digest {
         return Err(undo(Reason::DigestDiffers));
@@ -120,7 +128,7 @@ pub fn copy_staged(
 }
 
 /// Opens the staged file below the folder handle (no link, no wait) and judges the OPEN handle.
-fn open_staged(folder: &OwnedFd, name: &OsStr, person: u32) -> Result<OwnedFd, Reason> {
+fn open_staged(folder: &OwnedFd, name: &OsStr, person: u32, size: u64) -> Result<OwnedFd, Reason> {
     let fd = rustix::fs::openat(
         folder,
         name,
@@ -130,8 +138,13 @@ fn open_staged(folder: &OwnedFd, name: &OsStr, person: u32) -> Result<OwnedFd, R
     .map_err(|_| Reason::StagedNotOk)?;
     let facts = rustix::fs::fstat(&fd).map_err(|_| Reason::Io)?;
     let regular = facts.st_mode & 0o170_000 == 0o100_000;
-    let size = u64::try_from(facts.st_size).unwrap_or(u64::MAX);
-    if !regular || facts.st_uid != person || facts.st_nlink != 1 || size > MAX_STAGED_BYTES {
+    let found = u64::try_from(facts.st_size).unwrap_or(u64::MAX);
+    if !regular
+        || facts.st_uid != person
+        || facts.st_nlink != 1
+        || found > MAX_STAGED_BYTES
+        || found != size
+    {
         return Err(Reason::StagedNotOk);
     }
     Ok(fd)

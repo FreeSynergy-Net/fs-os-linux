@@ -111,10 +111,16 @@ pub fn run_plan(
     )?;
     for step in plan.steps() {
         let copy = match step {
-            PlanStep::Install { digest, staged, .. } => Some(copy_staged(
+            PlanStep::Install {
+                digest,
+                size,
+                staged,
+                ..
+            } => Some(copy_staged(
                 &places.staging,
                 staged,
                 digest,
+                *size,
                 places.person,
                 &places.copies,
                 places.root,

@@ -39,7 +39,7 @@ pub(super) const REMOVE: &str = "kind = \"remove\"\nsystem = \"rpm\"\nname = \"n
 
 pub(super) fn install_step(digest: &Digest, staged: &str) -> String {
     format!(
-        "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"{digest}\"\nstaged = \"{staged}\"\n"
+        "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"{digest}\"\nsize = 13\nstaged = \"{staged}\"\n"
     )
 }
 
@@ -134,7 +134,7 @@ fn the_staged_file_is_copied_and_the_copy_is_what_the_tool_gets() {
     let scratch = tempfile::tempdir().expect("scratch");
     let (staging, into, name) = staged(scratch.path(), b"package bytes");
     let digest = digest_of(b"package bytes");
-    let copy = copy_staged(&staging, &name, &digest, me(), &into, me()).expect("copy");
+    let copy = copy_staged(&staging, &name, &digest, 13, me(), &into, me()).expect("copy");
     assert!(copy.path().starts_with(&into));
     // the person swaps the staged file after the check: the copy does not change
     std::fs::write(staging.join("htop.rpm"), b"evil bytes").expect("swap");
@@ -147,7 +147,7 @@ fn another_digest_leaves_no_copy_behind() {
     let (staging, into, name) = staged(scratch.path(), b"package bytes");
     let wrong = digest_of(b"other bytes");
     assert_eq!(
-        copy_staged(&staging, &name, &wrong, me(), &into, me()).err(),
+        copy_staged(&staging, &name, &wrong, 13, me(), &into, me()).err(),
         Some(Reason::DigestDiffers)
     );
     assert_eq!(std::fs::read_dir(&into).expect("folder").count(), 0);
@@ -161,7 +161,7 @@ fn a_staged_link_a_second_hard_link_and_a_folder_open_to_others_are_refused() {
     std::fs::remove_file(staging.join("htop.rpm")).expect("remove");
     symlink("/etc/hostname", staging.join("htop.rpm")).expect("link");
     assert_eq!(
-        copy_staged(&staging, &name, &digest, me(), &into, me()).err(),
+        copy_staged(&staging, &name, &digest, 13, me(), &into, me()).err(),
         Some(Reason::StagedNotOk)
     );
     std::fs::remove_file(staging.join("htop.rpm")).expect("remove");
@@ -169,12 +169,12 @@ fn a_staged_link_a_second_hard_link_and_a_folder_open_to_others_are_refused() {
     std::fs::hard_link(scratch.path().join("elsewhere"), staging.join("htop.rpm"))
         .expect("hard link");
     assert_eq!(
-        copy_staged(&staging, &name, &digest, me(), &into, me()).err(),
+        copy_staged(&staging, &name, &digest, 13, me(), &into, me()).err(),
         Some(Reason::StagedNotOk)
     );
     std::fs::set_permissions(&staging, std::fs::Permissions::from_mode(0o755)).expect("mode");
     assert_eq!(
-        copy_staged(&staging, &name, &digest, me(), &into, me()).err(),
+        copy_staged(&staging, &name, &digest, 13, me(), &into, me()).err(),
         Some(Reason::FolderNotPrivate)
     );
 }
@@ -220,4 +220,19 @@ fn every_reason_gives_the_same_outward_answer() {
         Reason::DigestDiffers.outward().to_string()
     );
     assert_eq!(first, Reason::Expired.outward());
+}
+
+#[test]
+fn a_staged_file_of_another_size_than_the_plan_says_is_refused_and_leaves_no_copy() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let (staging, into, name) = staged(scratch.path(), b"package bytes");
+    let digest = digest_of(b"package bytes");
+    for wrong in [12, 14] {
+        assert_eq!(
+            copy_staged(&staging, &name, &digest, wrong, me(), &into, me()).err(),
+            Some(Reason::StagedNotOk),
+            "{wrong}"
+        );
+    }
+    assert_eq!(std::fs::read_dir(&into).expect("folder").count(), 0);
 }
