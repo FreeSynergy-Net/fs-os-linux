@@ -101,7 +101,7 @@ pub fn run_plan(
 ) -> Result<(), Reason> {
     let plan = InstallPlan::parse(bytes).map_err(|_| Reason::BadPlan)?;
     check_plan(&plan, bytes, asked, boot, now)?;
-    if plan.user() != &UserId::from_unix_uid(places.person) {
+    if places.person == 0 || plan.user() != &UserId::from_unix_uid(places.person) {
         return Err(Reason::OtherUser);
     }
     Ledger::open(&places.ledger, places.root)?.claim(

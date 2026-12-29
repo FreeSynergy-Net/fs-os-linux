@@ -148,3 +148,18 @@ fn a_plan_for_another_user_runs_nothing_and_claims_nothing() {
         0
     );
 }
+
+#[test]
+fn a_plan_for_root_is_refused_even_when_the_person_is_root() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let mut places = places(scratch.path());
+    places.person = 0;
+    let text = plan_text(600, REMOVE).replace(&format!("unix:{}", me()), "unix:0");
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    assert_eq!(
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
+        Err(Reason::OtherUser)
+    );
+    assert!(runner.lines.borrow().is_empty());
+}
