@@ -19,8 +19,6 @@ running = ["dep:fs-core-os"]
 deb = ["dep:fs-core-os", "dep:fs-core-value", "dep:fs-lib-system-program"]
 # The package system `rpm` (module `packages::rpm`: rpm plus dnf, elevation through the typed `ElevatedRun` only). ADDITIVE, off by default.
 rpm = ["dep:fs-core-os", "dep:fs-core-value", "dep:sha2", "dep:fs-lib-system-program"]
-# Test helpers of this crate for the tests of its consumers. Never default, never on in a release tree.
-fake = []
 
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 # The start of a system program as the person (`rpm`, `rpmkeys`, the questions to `dnf`) and the private file handed to `dnf`: the kind `rpm`.
@@ -44,7 +42,7 @@ required-features = ["privilege"]
 
 [[test]]
 name = "repo_sources"
-required-features = ["sources", "fake"]
+required-features = ["sources"]
 
 [lints.rust]
 # The dev-only fakes of `fs-core-os` sit behind the rustc cfg `fs_os_fake`, which only a test run sets (RUSTFLAGS), never a Cargo.toml of a dependent.

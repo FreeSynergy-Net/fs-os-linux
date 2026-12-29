@@ -6,7 +6,7 @@
 use super::redact::redacted;
 
 /// The limits of one read, as DATA (the defaults are the cut of 24.12.): the size of one file, the number of files, and the one owner a repo
-/// file may have (`0`, root: what dnf itself trusts). The owner has NO public way to change it outside the feature `fake` (the root floor
+/// file may have (`0`, root: what dnf itself trusts). The owner has NO public way to change it outside the rustc cfg `fs_os_fake` (the root floor
 /// is in the code: a program cannot make a user's own file a system repo file, card K1); a test of this crate's consumers
 /// says a user through [`Limits::owned_by`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,13 +15,13 @@ pub struct Limits {
     pub max_file_bytes: u64,
     /// The most files read; the rest is ignored with one notice.
     pub max_files: usize,
-    /// The only owner a file may have: root, unless a test says otherwise (feature `fake`).
+    /// The only owner a file may have: root, unless a test says otherwise (cfg `fs_os_fake`).
     pub(super) owner: u32,
 }
 
 impl Limits {
     /// These limits, but the one owner a file may have is `uid` (a test makes its own files; never in a release tree).
-    #[cfg(any(test, feature = "fake"))]
+    #[cfg(any(test, fs_os_fake))]
     #[must_use]
     pub const fn owned_by(mut self, uid: u32) -> Self {
         self.owner = uid;

@@ -1,6 +1,6 @@
 //! Rows of the reader of the dnf repo files: what is read as facts and what is ignored with a notice. The owner a file may have is passed as
 //! DATA (`Limits::owner`), so the rows run as a plain user with files the test owns; the production default is root only.
-#![cfg(all(feature = "sources", any(target_os = "linux", target_os = "android")))]
+#![cfg(all(feature = "sources", fs_os_fake, any(target_os = "linux", target_os = "android")))]
 
 use std::fs;
 use std::os::unix::fs::{PermissionsExt as _, symlink};
