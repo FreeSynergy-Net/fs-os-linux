@@ -42,7 +42,7 @@ impl Prepared {
     /// # Errors
     /// `Forbidden`: this object never wrote the file (`file-not-prepared`), or it changed since (`file-changed-since-prepared`).
     pub(crate) fn unchanged(&self, path: &Path) -> Result<(), OsRefusal> {
-        let Some(expected) = self.map().get(path).cloned() else {
+        let Some(expected) = self.map().get(path).copied() else {
             return Err(OsRefusal::forbidden("file-not-prepared"));
         };
         let changed = || OsRefusal::forbidden("file-changed-since-prepared");

@@ -1,4 +1,6 @@
 //! Rows of the Linux process query over a `/proc` folder the test builds (no real process is looked at).
+//!
+//! Pattern: Test Double - a pretended `/proc` folder made in a test folder, so no real process is looked at.
 
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
