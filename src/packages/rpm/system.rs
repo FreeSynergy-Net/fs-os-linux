@@ -8,8 +8,8 @@ use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::PrivateFile;
 use fs_os_contract::{
-    Fact, Launch, Origin, OsRefusal, PackageSystem, PackageSystemName, PackageWork, Prepared,
-    Presence, RootRun, Together,
+    Fact, InstalledList, Launch, Origin, OsRefusal, PackageSystem, PackageSystemName, PackageWork,
+    Prepared, Presence, Reach, RootRun, Together,
 };
 
 use crate::packages::rpm::answers::states;
@@ -104,6 +104,15 @@ impl PackageSystem for Rpm {
                 (name.clone(), fact)
             })
             .collect()
+    }
+
+    /// `rpm` lists everything of the system, as the person, without a password.
+    fn reach(&self) -> Reach {
+        Reach::All
+    }
+
+    fn list_installed(&self) -> Result<InstalledList, OsRefusal> {
+        self.installed_list()
     }
 
     fn remove(&self, name: &PackageName, root: RootRun<'_>) -> Result<(), OsRefusal> {

@@ -14,6 +14,7 @@ mod answers;
 mod capability;
 mod dnf;
 mod launchable;
+mod list;
 mod object;
 mod origin;
 mod prepared;
@@ -37,6 +38,8 @@ mod tests_facts;
 mod tests_install;
 #[cfg(test)]
 mod tests_launchable;
+#[cfg(test)]
+mod tests_list;
 #[cfg(test)]
 mod tests_origin;
 #[cfg(test)]

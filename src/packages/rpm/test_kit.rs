@@ -70,6 +70,17 @@ fn state_of(system: &System, names: &[&str]) -> Ended {
 /// What the pretended `rpm`, `rpmkeys` and `dnf` answer to the person.
 pub(crate) fn answer(system: &mut System, program: &str, args: &[&str]) -> Ended {
     let last = args.last().copied().unwrap_or_default();
+    if args.first() == Some(&"-qa") {
+        let all: String = system
+            .installed
+            .iter()
+            .map(|(name, version)| format!("{name}|{version}\n"))
+            .collect();
+        return system
+            .query
+            .clone()
+            .map_or_else(|| ended(0, &all), |(code, out)| ended(code, &out));
+    }
     if args.first() == Some(&"-ql") {
         return ended(system.listing.0, &system.listing.1);
     }
