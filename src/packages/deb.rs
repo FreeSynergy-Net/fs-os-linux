@@ -15,11 +15,11 @@ mod waiting;
 
 pub use object::Deb;
 
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod test_kit;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_list;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_security;

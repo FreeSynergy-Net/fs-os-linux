@@ -41,7 +41,7 @@ pub struct Deb {
     tools: Arc<dyn TrustedProgramPart + Send + Sync>,
     pub(crate) commander: Box<dyn Commander>,
     /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
-    #[cfg(test)]
+    #[cfg(all(test, fs_os_fake))]
     pub(crate) made_up_tool: Option<PathBuf>,
 }
 
@@ -69,7 +69,7 @@ impl Deb {
             tools,
             dir: std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned()),
             commander,
-            #[cfg(test)]
+            #[cfg(all(test, fs_os_fake))]
             made_up_tool: None,
         }
     }
@@ -77,7 +77,7 @@ impl Deb {
     // `self` carries the made-up tool of a test only
     #[cfg_attr(not(test), allow(clippy::unused_self))]
     fn apt_tool(&self) -> Result<TrustedTool, Refusal> {
-        #[cfg(test)]
+        #[cfg(all(test, fs_os_fake))]
         if let Some(path) = &self.made_up_tool {
             return Ok(TrustedTool::made_up_for_kit(path));
         }

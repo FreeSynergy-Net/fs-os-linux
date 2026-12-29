@@ -26,31 +26,31 @@ pub use capability::{Capability, Expression, Provision, Relation, RequiredVersio
 pub use object::Rpm;
 pub use requires::Requirements;
 
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod test_kit;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod test_stage;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_arguments;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_facts;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_install;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_launchable;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_list;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_origin;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_origin_real;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_requires;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_same_bytes;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_seal;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_state;
-#[cfg(test)]
+#[cfg(all(test, fs_os_fake))]
 mod tests_work;
