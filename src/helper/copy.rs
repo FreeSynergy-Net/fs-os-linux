@@ -1,5 +1,7 @@
 //! The staged file: opened below the person's staging folder, copied into a root-owned folder, and measured AGAIN as the copy. Only the copy
 //! is handed to the package tool, so the tool never opens the person's path (a swap after the check cannot reach it).
+//!
+//! Pattern: Template Method (open below the folder handle, copy, measure the copy again).
 
 use std::ffi::OsStr;
 use std::fs::File;
@@ -80,7 +82,8 @@ pub fn copy_staged(
             return Err(undo(Reason::StagedNotOk));
         }
         sum.update(&buffer[..read]);
-        copy.write_all(&buffer[..read]).map_err(|_| undo(Reason::Io))?;
+        copy.write_all(&buffer[..read])
+            .map_err(|_| undo(Reason::Io))?;
     }
     if digest_of(sum) != *digest {
         return Err(undo(Reason::DigestDiffers));

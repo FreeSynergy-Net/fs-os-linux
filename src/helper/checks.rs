@@ -1,4 +1,6 @@
 //! The checks of a plan that need no file: the id, the boot and the time.
+//!
+//! Pattern: Specification (the checks of a plan that need no file).
 
 use fs_core_os::{InstallPlan, PlanId};
 use fs_core_time::{BootId, Ticks};

@@ -3,6 +3,8 @@
 //!
 //! One file per nonce, named by its 32 hex digits, holding the boot-clock second the plan expires; `O_EXCL` makes the claim atomic. The
 //! entries are bounded by the plan's expiry: an expired entry is swept at the next claim.
+//!
+//! Pattern: Repository (one root-owned file per used nonce, claimed atomically).
 
 use std::ffi::OsStr;
 use std::io::Read as _;
@@ -74,7 +76,8 @@ impl Ledger {
                 Reason::Io
             }
         })?;
-        let written = rustix::io::write(&fd, expires.to_string().as_bytes()).map_err(|_| Reason::Io)?;
+        let written =
+            rustix::io::write(&fd, expires.to_string().as_bytes()).map_err(|_| Reason::Io)?;
         if written != expires.to_string().len() {
             return Err(Reason::Io);
         }
@@ -116,7 +119,10 @@ impl Ledger {
         )
         .ok()?;
         let mut text = String::new();
-        std::fs::File::from(fd).take(32).read_to_string(&mut text).ok()?;
+        std::fs::File::from(fd)
+            .take(32)
+            .read_to_string(&mut text)
+            .ok()?;
         text.parse().ok()
     }
 }

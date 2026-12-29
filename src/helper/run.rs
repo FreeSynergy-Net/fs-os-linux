@@ -1,6 +1,8 @@
 //! One run of a verified plan: the order that makes the helper safe. The plan bytes arrive already verified by the door (signature, and the id
 //! asked for); this function checks them against the machine, claims the nonce BEFORE anything runs, and runs the steps one by one, each as a
 //! command built by [`command_for`](super::command_for) and started through a [`Runner`].
+//!
+//! Pattern: Template Method (check, claim, copy, run, remove the copy) with a Strategy for starting the command.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -106,9 +108,7 @@ pub fn run_plan(
     )?;
     for step in plan.steps() {
         let copy = match step {
-            PlanStep::Install {
-                digest, staged, ..
-            } => Some(copy_staged(
+            PlanStep::Install { digest, staged, .. } => Some(copy_staged(
                 &places.staging,
                 staged,
                 digest,
@@ -118,7 +118,8 @@ pub fn run_plan(
             )?),
             _ => None,
         };
-        let line = command_for(step, copy.as_ref().map(super::StagedCopy::path)).ok_or(Reason::BadPlan)?;
+        let line =
+            command_for(step, copy.as_ref().map(super::StagedCopy::path)).ok_or(Reason::BadPlan)?;
         let ended = runner.run(&line);
         if let Some(copy) = &copy {
             let _ = std::fs::remove_file(copy.path());

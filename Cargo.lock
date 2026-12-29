@@ -59,6 +59,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "equivalent"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
 name = "errno"
 version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -77,8 +83,6 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fs-core-code"
 version = "0.4.0"
-source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
-checksum = "628189526e8adb6be1f9bb05376d7df9224056e7ac1c6e70ba7dc2a04533f9cd"
 
 [[package]]
 name = "fs-core-os"
@@ -89,19 +93,16 @@ dependencies = [
  "rustix",
  "sha2",
  "tempfile",
+ "toml",
 ]
 
 [[package]]
 name = "fs-core-time"
 version = "0.4.0"
-source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
-checksum = "7030449c278153e20515d7ee951f1f34d137c3f8b97ecebd810115bd0dd7af81"
 
 [[package]]
 name = "fs-core-value"
 version = "0.4.0"
-source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
-checksum = "39139c3e8374d5a78a9c21ffea698f6005015eec60e91fa5fbbc01587477047d"
 dependencies = [
  "fs-core-code",
  "iri-string",
@@ -111,7 +112,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-system-program"
 version = "0.1.0"
-source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "9d5685fd9bd25896c0659919085e8cec923bfcbe8e4c7365db807571e35a2ebf"
 dependencies = [
  "tempfile",
@@ -122,6 +123,7 @@ name = "fs-os-linux"
 version = "0.2.0"
 dependencies = [
  "fs-core-os",
+ "fs-core-time",
  "fs-core-value",
  "fs-lib-system-program",
  "rustix",
@@ -141,12 +143,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "hashbrown"
+version = "0.17.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
 name = "hybrid-array"
 version = "0.4.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89"
 dependencies = [
  "typenum",
+]
+
+[[package]]
+name = "indexmap"
+version = "2.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+dependencies = [
+ "equivalent",
+ "hashbrown",
 ]
 
 [[package]]
@@ -244,6 +262,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_spanned"
+version = "1.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
 name = "sha2"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -283,6 +310,45 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "toml"
+version = "1.2.3+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
+dependencies = [
+ "indexmap",
+ "serde_core",
+ "serde_spanned",
+ "toml_datetime",
+ "toml_parser",
+ "toml_writer",
+ "winnow",
+]
+
+[[package]]
+name = "toml_datetime"
+version = "1.1.3+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
+name = "toml_parser"
+version = "1.1.7+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
+dependencies = [
+ "winnow",
+]
+
+[[package]]
+name = "toml_writer"
+version = "1.2.0+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "typenum"
@@ -335,6 +401,8 @@ dependencies = [
  "windows-link 0.101.0",
 ]
 
-[[patch.unused]]
-name = "fs-os-unix-peer"
-version = "0.1.0"
+[[package]]
+name = "winnow"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"

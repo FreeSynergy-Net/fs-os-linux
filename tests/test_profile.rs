@@ -15,9 +15,15 @@ fn the_profile_asked_for_is_the_profile_compiled() {
 #[test]
 fn no_cargo_feature_opens_the_root_floor() {
     let manifest = include_str!("../Cargo.toml");
-    let features = manifest.split("[features]").nth(1).and_then(|rest| rest.split("\n[").next()).expect("a features table");
+    let features = manifest
+        .split("[features]")
+        .nth(1)
+        .and_then(|rest| rest.split("\n[").next())
+        .expect("a features table");
     assert!(
-        !features.lines().any(|line| line.trim_start().starts_with("fake")),
+        !features
+            .lines()
+            .any(|line| line.trim_start().starts_with("fake")),
         "a Cargo feature `fake` would lower the root-owner floor in every tree that names it"
     );
 }

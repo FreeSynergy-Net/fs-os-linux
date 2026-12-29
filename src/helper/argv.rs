@@ -1,5 +1,7 @@
 //! The root command of ONE step, built from compiled words and typed values. A plan has no argument list; this is the only place a root
 //! command line is made.
+//!
+//! Pattern: Builder (a typed step becomes one command line from compiled words).
 
 use std::ffi::OsString;
 use std::path::Path;
