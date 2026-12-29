@@ -9,8 +9,9 @@ use std::time::Duration;
 use fs_core_os::PlanId;
 use fs_core_time::{BootId, Ticks};
 
-use super::Reason;
 use super::tests::{REMOVE, digest_of, install_step, me, plan_text, private_folder};
+use super::{Installed, Reason};
+use fs_core_value::{CheckedName as _, PackageName};
 use std::ffi::OsString;
 
 use crate::helper::{Places, Runner, run_plan};
@@ -48,11 +49,19 @@ fn recording(ledger: &Path, outcome: bool) -> Recording {
 fn places(scratch: &Path) -> Places {
     Places {
         ledger: private_folder(scratch, "ledger"),
+        installed: private_folder(scratch, "installed"),
         copies: private_folder(scratch, "copies"),
         staging: private_folder(scratch, "staging"),
         person: me(),
         root: me(),
     }
+}
+
+fn ours(places: &Places, name: &str) {
+    Installed::open(&places.installed, places.root)
+        .expect("folder")
+        .record(&PackageName::parse(name).expect("name"))
+        .expect("record");
 }
 
 fn now() -> Ticks {
@@ -67,6 +76,7 @@ fn boot() -> BootId {
 fn the_nonce_is_claimed_before_the_first_command_and_a_replay_runs_nothing() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
+    ours(&places, "nano");
     let text = plan_text(600, REMOVE);
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
@@ -110,6 +120,7 @@ fn an_install_hands_the_tool_the_copy_and_removes_it_after() {
 fn a_failing_step_ends_the_run_and_a_wrong_id_runs_nothing() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
+    ours(&places, "nano");
     let text = plan_text(600, REMOVE);
     let id = PlanId::of_plan(text.as_bytes());
     let failing = recording(&places.ledger, false);
@@ -162,4 +173,41 @@ fn a_plan_for_root_is_refused_even_when_the_person_is_root() {
         Err(Reason::OtherUser)
     );
     assert!(runner.lines.borrow().is_empty());
+}
+
+#[test]
+fn a_remove_of_a_package_no_plan_installed_is_refused_before_anything_is_claimed() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    let text = plan_text(600, REMOVE);
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    assert_eq!(
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
+        Err(Reason::NotOurs)
+    );
+    assert!(runner.lines.borrow().is_empty());
+    assert_eq!(
+        std::fs::read_dir(&places.ledger).expect("ledger").count(),
+        0
+    );
+}
+
+#[test]
+fn an_install_makes_its_package_removable_and_a_remove_makes_it_not_ours_again() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    std::fs::write(places.staging.join("htop.rpm"), b"package bytes").expect("staged");
+    let install = plan_text(600, &install_step(&digest_of(b"package bytes"), "htop.rpm"));
+    let id = PlanId::of_plan(install.as_bytes());
+    let runner = recording(&places.ledger, true);
+    run_plan(install.as_bytes(), &id, &boot(), now(), &places, &runner).expect("install");
+    let htop = PackageName::parse("htop").expect("name");
+    let installed = Installed::open(&places.installed, places.root).expect("folder");
+    assert!(installed.contains(&htop));
+    let remove =
+        plan_text(600, &REMOVE.replace("nano", "htop")).replace("0001020304", "1111111111");
+    let id = PlanId::of_plan(remove.as_bytes());
+    run_plan(remove.as_bytes(), &id, &boot(), now(), &places, &runner).expect("remove");
+    assert!(!installed.contains(&htop));
 }

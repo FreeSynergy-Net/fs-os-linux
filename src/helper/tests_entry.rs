@@ -86,11 +86,16 @@ fn the_loader_is_asked_for_the_person_of_the_prompt_and_the_bytes_are_checked_ag
     let scratch = tempfile::tempdir().expect("scratch");
     let places = Places {
         ledger: private_folder(scratch.path(), "ledger"),
+        installed: private_folder(scratch.path(), "installed"),
         copies: private_folder(scratch.path(), "copies"),
         staging: private_folder(scratch.path(), "staging"),
         person: 0,
         root: me(),
     };
+    crate::helper::Installed::open(&places.installed, places.root)
+        .expect("folder")
+        .record(&fs_core_value::CheckedName::parse("nano").expect("name"))
+        .expect("record");
     let text = plan_text(600, REMOVE);
     let id = PlanId::of_plan(text.as_bytes()).to_hex();
     let boot = BootId::parse("boot1").expect("boot");

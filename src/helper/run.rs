@@ -12,13 +12,15 @@ use std::time::{Duration, Instant};
 use fs_core_os::{InstallPlan, PlanId, PlanStep, UserId};
 use fs_core_time::{BootId, Ticks};
 
-use super::{Ledger, Reason, check_plan, command_for, copy_staged};
+use super::{Installed, Ledger, Reason, check_plan, command_for, copy_staged};
 
 /// The places and users of one run; production values are the constants of the binary, rows use their own folders.
 #[derive(Debug, Clone)]
 pub struct Places {
     /// The root-owned ledger folder of used nonces.
     pub ledger: PathBuf,
+    /// The root-owned folder that holds one file per package our plans installed (a remove may name only those).
+    pub installed: PathBuf,
     /// The root-owned folder the copies of staged files are made in.
     pub copies: PathBuf,
     /// The private staging folder of the person (owned by `person`).
@@ -104,6 +106,14 @@ pub fn run_plan(
     if places.person == 0 || plan.user() != &UserId::from_unix_uid(places.person) {
         return Err(Reason::OtherUser);
     }
+    let installed = Installed::open(&places.installed, places.root)?;
+    for step in plan.steps() {
+        if let PlanStep::Remove { name, .. } = step {
+            if !installed.contains(name) {
+                return Err(Reason::NotOurs);
+            }
+        }
+    }
     Ledger::open(&places.ledger, places.root)?.claim(
         plan.nonce(),
         plan.expires().elapsed().as_secs(),
@@ -135,6 +145,11 @@ pub fn run_plan(
         }
         if !ended? {
             return Err(Reason::StepFailed);
+        }
+        match step {
+            PlanStep::Install { name, .. } => installed.record(name)?,
+            PlanStep::Remove { name, .. } => installed.forget(name)?,
+            _ => {}
         }
     }
     Ok(())
