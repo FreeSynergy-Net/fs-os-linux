@@ -4,8 +4,9 @@
 #[test]
 fn the_profile_asked_for_is_the_profile_compiled() {
     if std::env::var("FS_TEST_CFG").as_deref() == Ok("fs_os_fake") {
+        let compiled = std::hint::black_box(cfg!(fs_os_fake));
         assert!(
-            cfg!(fs_os_fake),
+            compiled,
             "FS_TEST_CFG=fs_os_fake is set but the crate was compiled without `--cfg fs_os_fake`: the install, seal and repo-file rows did not run"
         );
     }
