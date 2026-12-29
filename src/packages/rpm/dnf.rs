@@ -1,19 +1,19 @@
 //! Pattern: Strategy - the runs of `dnf` and `rpmkeys`: the person's questions (the pinned key, the repositories) and the one
 //! elevated command of a write step.
 //!
-//! The elevated run goes through the `RootRun` the rules around a package system hand in (`fs_os_contract::Native`): `dnf` is proved
-//! a tool of the system first (`fs_os_contract::trust_system_tool`: on the closed list of this family, owned by root at every level,
+//! The elevated run goes through the `RootRun` the rules around a package system hand in (`fs_core_os::Native`): `dnf` is proved
+//! a tool of the system first (`fs_core_os::trust_system_tool`: on the closed list of this family, owned by root at every level,
 //! no link), the host's `Privilege` asks the person EVERY time. This file never starts `pkexec` itself. Every argument of the
 //! elevated run is typed (`Argument`): the words of this file, the package name, the files of the private folder; the names and
 //! files come after `--`.
 
 use std::path::Path;
 
-use fs_core_value::PackageName;
-use fs_lib_system_program::Ended;
-use fs_os_contract::{
+use fs_core_os::{
     Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PrivatePath, RootRun, TrustedTool,
 };
+use fs_core_value::PackageName;
+use fs_lib_system_program::Ended;
 
 use crate::packages::rpm::object::{RPMKEYS, Rpm};
 

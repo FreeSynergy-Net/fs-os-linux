@@ -8,11 +8,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use fs_core_os::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
+use fs_core_os::{Native, Order, Privilege, RootNode};
 use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_os_contract::kit::{Agreeing, Bench as Folder, Ran, bench_folder, staged};
-use fs_os_contract::{Native, Order, Privilege, RootNode};
 
 use crate::packages::deb::Deb;
 

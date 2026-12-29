@@ -1,7 +1,7 @@
 //! Pattern: Test Double - the word `package.list` on the kind `deb` against pretended answers of `dpkg-query`: every package with the
 //! status `ii`, a removed one that is not listed, a name there twice, a line that does not read, a list over the bound.
+use fs_core_os::{MAX_LISTED, PackageSystem as _, Reach};
 use fs_core_value::CheckedName as _;
-use fs_os_contract::{MAX_LISTED, PackageSystem as _, Reach};
 
 use crate::packages::deb::list::read;
 use crate::packages::deb::test_kit::Bench;
@@ -29,7 +29,7 @@ fn every_installed_package_is_listed_and_its_origin_is_unknown() {
     assert!(
         list.records()
             .iter()
-            .all(|r| matches!(r.origin(), fs_os_contract::Origin::Unknown))
+            .all(|r| matches!(r.origin(), fs_core_os::Origin::Unknown))
     );
 }
 

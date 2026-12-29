@@ -11,13 +11,13 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use fs_core_value::CheckedName as _;
-use fs_core_value::{PackageName, Version};
-use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
-use fs_os_contract::{
+use fs_core_os::{
     Anchor, Argument, OsRefusal as Refusal, PackageSystem, PackageSystemName, Prepared, Presence,
     PrivatePath, RootRun, Together, TrustedProgramPart, TrustedTool,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
+use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 
 use crate::packages::deb::waiting::Waiting;
 use crate::packages::deb::{flags, tool};
@@ -197,11 +197,11 @@ impl PackageSystem for Deb {
         Some(self)
     }
 
-    fn reach(&self) -> fs_os_contract::Reach {
+    fn reach(&self) -> fs_core_os::Reach {
         Self::list_reach()
     }
 
-    fn list_installed(&self) -> Result<fs_os_contract::InstalledList, Refusal> {
+    fn list_installed(&self) -> Result<fs_core_os::InstalledList, Refusal> {
         self.installed_list()
     }
 

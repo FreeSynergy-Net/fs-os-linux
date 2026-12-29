@@ -5,11 +5,11 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use fs_core_os::RootNode;
+use fs_core_os::{ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, Privilege};
 use fs_core_value::{CheckedName as _, PackageName};
 use fs_lib_system_program::Ended;
 use fs_lib_system_program::fake::{Call, Fake};
-use fs_os_contract::RootNode;
-use fs_os_contract::{ElevatedRun, Ended as RootEnded, Finished, Native, OsRefusal, Privilege};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::object::DNF;

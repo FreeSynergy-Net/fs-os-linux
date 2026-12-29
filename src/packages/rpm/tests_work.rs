@@ -4,12 +4,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use fs_core_os::RootNode;
+use fs_core_os::kit::{FakePackageSystem, check_package_work, check_prepared_drop};
+use fs_core_os::{PackageSystem, PackageSystemName, PackageWork};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
 use fs_lib_system_program::fake::Fake;
-use fs_os_contract::RootNode;
-use fs_os_contract::kit::{FakePackageSystem, check_package_work, check_prepared_drop};
-use fs_os_contract::{PackageSystem, PackageSystemName, PackageWork};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::Bench;

@@ -5,12 +5,12 @@
 //! the old kind, which had no marker).
 use std::path::Path;
 
+use fs_core_os::{Order, OsRefusalKind, PackageSystem as _, Presence};
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
-use fs_os_contract::{Order, OsRefusalKind, PackageSystem as _, Presence};
 
 use crate::packages::deb::test_kit::{Bench, name};
-use fs_os_contract::kit::staged;
+use fs_core_os::kit::staged;
 
 const BEFORE_FILES: [&str; 4] = ["install", "-y", "--no-remove", "--"];
 

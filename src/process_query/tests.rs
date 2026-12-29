@@ -3,7 +3,7 @@
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use fs_os_contract::{InstallScope, PackageFiles, ProcessesPart as _, Running};
+use fs_core_os::{InstallScope, PackageFiles, ProcessesPart as _, Running};
 
 use super::ProcessQuery;
 

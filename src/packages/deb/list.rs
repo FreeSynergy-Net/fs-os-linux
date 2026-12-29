@@ -9,11 +9,11 @@
 
 use std::collections::BTreeMap;
 
-use fs_core_value::CheckedName as _;
-use fs_core_value::PackageName;
-use fs_os_contract::{
+use fs_core_os::{
     InstalledList, InstalledPackage, MAX_LISTED, Origin, OsRefusal as Refusal, Reach,
 };
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 
 use crate::packages::deb::object::{Deb, QUERY, failed};
 

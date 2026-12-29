@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use fs_os_contract::OsRefusal;
+use fs_core_os::OsRefusal;
 use sha2::{Digest as _, Sha256};
 
 /// The SHA-256 of `bytes`: the one measure of this kind (the stage entry of the contract holds the same digest).

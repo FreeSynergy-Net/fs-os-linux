@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Changed (AI-written, Claude Sonnet 5.5; breaking): the kind `rpm` runs on `fs-os-contract` (feature `rpm`; no `Rpm::running`, the process question waits for the contract part) and the kind `deb` joins as a module (feature `deb`), moved from `fs-module-packages-deb`. Version raised from 0.1.0 because the names of this crate are attested strictly higher than the imported ones.
+- Changed (AI-written, Claude Sonnet 5.5; breaking): the kind `rpm` runs on `fs-core-os` (feature `rpm`; no `Rpm::running`, the process question waits for the contract part) and the kind `deb` joins as a module (feature `deb`), moved from `fs-module-packages-deb`. Version raised from 0.1.0 because the names of this crate are attested strictly higher than the imported ones.
 - Added (AI-written, Claude Sonnet 5.5): `data/shared-folders.toml`, the ONE list of the folders FreeSynergy shares on Linux (the anchors of `LinuxPlaces` and the package `freesynergy-filesystem` come from it), with rows that every path is plain, parents come first and every anchor of the places is in the list.
 
 Version = tag (`v<x.y.z>`).

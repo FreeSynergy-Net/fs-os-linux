@@ -4,7 +4,7 @@
 //! no flag but `Argument::EndOfOptions`. A run is built from [`INSTALL`] or [`REMOVE`] only; a test lists [`REVIEWED`], so an added
 //! flag fails it.
 
-use fs_os_contract::Argument;
+use fs_core_os::Argument;
 
 /// The words before the files of an install: `--no-remove` because apt would otherwise take conflicting packages away without asking.
 pub(crate) const INSTALL: [&str; 3] = ["install", "-y", "--no-remove"];

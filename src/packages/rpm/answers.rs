@@ -7,10 +7,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use fs_core_os::{OsRefusal, Presence};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
 use fs_lib_system_program::Ended;
-use fs_os_contract::{OsRefusal, Presence};
 
 /// The sentence of `rpm` for a name that is not installed (it is started with `LC_ALL=C`).
 fn not_installed(line: &str) -> Option<&str> {

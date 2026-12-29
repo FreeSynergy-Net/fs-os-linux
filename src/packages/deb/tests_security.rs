@@ -5,9 +5,9 @@
 //! `apt-get` reads it) is a card, not a row: see the CHECKLIST.
 use std::path::{Path, PathBuf};
 
+use fs_core_os::{Argument, OsRefusalKind, PackageSystem as _};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
-use fs_os_contract::{Argument, OsRefusalKind, PackageSystem as _};
 
 use crate::packages::deb::object::Deb;
 use crate::packages::deb::test_kit::{Bench, name};
@@ -110,7 +110,7 @@ fn k8_a_name_that_looks_like_a_file_is_never_a_name_and_never_reaches_apt() {
 fn what_apt_received_is_typed_flags_marker_then_the_file_or_the_name() {
     let bench = Bench::new();
     bench.place("tasks|1.0.0").unwrap();
-    let kinds = |ran: &fs_os_contract::kit::Ran| -> Vec<&'static str> {
+    let kinds = |ran: &fs_core_os::kit::Ran| -> Vec<&'static str> {
         ran.typed
             .iter()
             .map(|a| match a {
@@ -151,7 +151,7 @@ fn card_9_the_tool_is_a_constant_of_this_kind_and_the_list_is_the_nodes() {
 
 #[test]
 fn a_node_without_a_tool_list_refuses_the_proof_of_apt_as_cannot_prove() {
-    let refused = tool::prove(&fs_os_contract::RootNode).err().unwrap();
+    let refused = tool::prove(&fs_core_os::RootNode).err().unwrap();
     assert_eq!(refused.kind(), OsRefusalKind::CannotProve);
 }
 

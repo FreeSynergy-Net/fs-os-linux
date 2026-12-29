@@ -1,7 +1,7 @@
 //! Pattern: Test Double - the word `package.list` on this object against pretended answers of `rpm -qa`: every installed package
 //! with its version, a name with two instances, a line that does not read, a list over the bound, a failing `rpm`.
+use fs_core_os::{MAX_LISTED, PackageSystem, Reach};
 use fs_core_value::CheckedName as _;
-use fs_os_contract::{MAX_LISTED, PackageSystem, Reach};
 
 use crate::packages::rpm::list::read;
 use crate::packages::rpm::test_kit::Bench;

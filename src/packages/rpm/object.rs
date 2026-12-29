@@ -1,15 +1,15 @@
 //! Pattern: Strategy - the `rpm` package system ([`Rpm`]): the lines for `rpm` and `dnf`, kept in one object that IS a
-//! `fs_os_contract::PackageSystem` (the trait is in `system.rs`, the root runs of `dnf` in `dnf.rs`).
+//! `fs_core_os::PackageSystem` (the trait is in `system.rs`, the root runs of `dnf` in `dnf.rs`).
 //!
 //! Every package name and path handed to `rpm` comes after `--`, so no name or path is ever read as an option.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use fs_core_os::{Fingerprint, OsRefusal, PackageSystemName, RepoId, TrustedProgramPart};
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Commander, Ended, SystemCommander};
-use fs_os_contract::{Fingerprint, OsRefusal, PackageSystemName, RepoId, TrustedProgramPart};
 
 pub(crate) const RPM: &str = "/usr/bin/rpm";
 /// The REAL file of `dnf` (`/usr/bin/dnf` is a link to it, and the proof of a system tool refuses links): on the closed list of the
@@ -27,7 +27,7 @@ const LOCKS: [&str; 2] = ["/usr/lib/sysimage/rpm/.rpm.lock", "/var/lib/rpm/.rpm.
 ///
 /// `dnf` works in one transaction on the system; there is no tree of our own. Going back to an older version is the
 /// person's decision (`dnf downgrade`), it is never done silently. A running `dnf` cannot be cancelled. The rules around it
-/// (the file is what the command named, the way back, a commit) are `fs_os_contract::Native`'s; the one elevated command of a
+/// (the file is what the command named, the way back, a commit) are `fs_core_os::Native`'s; the one elevated command of a
 /// write step runs through the `RootRun` the rules hand in, so this object never holds a right of its own.
 ///
 /// The caller holds the package lock: two writes for one package at the same time are not guarded here.
@@ -183,7 +183,7 @@ impl Rpm {
     /// The version of the installed rpm called `name` (`0.1.0~rc.6` is read as `0.1.0-rc.6`), if there is one.
     #[must_use]
     pub fn installed_version(&self, name: &PackageName) -> Option<Version> {
-        use fs_os_contract::{PackageSystem, Presence};
+        use fs_core_os::{PackageSystem, Presence};
         match self.state(name) {
             Ok(Presence::Present(version)) => Version::parse(version.as_str()).ok(),
             _ => None,

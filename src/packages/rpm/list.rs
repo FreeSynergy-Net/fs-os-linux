@@ -9,9 +9,9 @@
 
 use std::collections::BTreeMap;
 
+use fs_core_os::{InstalledList, InstalledPackage, MAX_LISTED, Origin, OsRefusal};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
-use fs_os_contract::{InstalledList, InstalledPackage, MAX_LISTED, Origin, OsRefusal};
 
 use crate::packages::rpm::dnf::succeeded;
 use crate::packages::rpm::object::{NAME_AND_VERSION, Rpm};

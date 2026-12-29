@@ -2,13 +2,13 @@
 //! read as "not installed".
 use std::sync::Arc;
 
+use fs_core_os::RootNode;
+use fs_core_os::kit::check_package_system;
+use fs_core_os::{PackageSystem, Presence};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
-use fs_os_contract::RootNode;
-use fs_os_contract::kit::check_package_system;
-use fs_os_contract::{PackageSystem, Presence};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, name};

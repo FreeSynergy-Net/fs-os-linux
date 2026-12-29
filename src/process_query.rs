@@ -13,7 +13,7 @@ use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
-use fs_os_contract::{PackageFiles, ProcessesPart, Running};
+use fs_core_os::{PackageFiles, ProcessesPart, Running};
 
 /// The most `/proc` entries one query looks at. A code floor, never a setting: more entries answer `Unknown` unless a process matched.
 pub const MAX_ENTRIES: usize = 65_536;

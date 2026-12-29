@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use fs_os_contract::{
+use fs_core_os::{
     Argument, ElevatedRun, Ended, OsRefusal as Refusal, RootRun, TrustedProgramPart, TrustedTool,
 };
 

@@ -1,8 +1,8 @@
 //! Pattern: Test Double - the batch question: ONE `rpm` call for all states, ONE for the signatures, at most one more for the older
 //! tags, however many names are asked. The 9-second bug of 23.12.2026 (one process per row) is red here.
+use fs_core_os::{Origin, PackageSystem, Presence};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
-use fs_os_contract::{Origin, PackageSystem, Presence};
 
 use crate::packages::rpm::test_kit::Bench;
 
@@ -23,7 +23,7 @@ fn install(bench: &Bench, names: &[PackageName]) {
     });
 }
 
-fn all_known(facts: &[(PackageName, fs_os_contract::Fact)]) -> bool {
+fn all_known(facts: &[(PackageName, fs_core_os::Fact)]) -> bool {
     facts
         .iter()
         .all(|(_, fact)| matches!(fact, Ok((Presence::Present(_), Origin::Known { .. }))))

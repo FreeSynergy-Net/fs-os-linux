@@ -3,10 +3,10 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use fs_core_os::RootNode;
+use fs_core_os::{OsRefusalKind, PackageSystem};
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
-use fs_os_contract::RootNode;
-use fs_os_contract::{OsRefusalKind, PackageSystem};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, name};
@@ -75,7 +75,7 @@ fn no_constructor_outside_the_tests_builds_an_unsealed_object() {
     let dir = Path::new("/nowhere");
     let sealed = Rpm::sealed(dir, places(), &["channel"]).expect("a plain id");
     assert!(sealed.sealed.is_some() && sealed.trusted.is_none());
-    let key = fs_os_contract::Fingerprint::parse(&"a".repeat(40)).expect("a pin");
+    let key = fs_core_os::Fingerprint::parse(&"a".repeat(40)).expect("a pin");
     let trusting = Rpm::sealed_trusting(dir, places(), &[], key).expect("no ids");
     assert!(trusting.sealed.is_some() && trusting.trusted.is_some());
 }

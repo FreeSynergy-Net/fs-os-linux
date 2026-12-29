@@ -2,9 +2,9 @@
 //! file that is not what was asked never reaches `dnf`, a failing `dnf` is told, and `dnf` is elevated only as a proved system tool.
 use std::path::Path;
 
+use fs_core_os::OsRefusalKind;
 use fs_core_value::CheckedName as _;
 use fs_core_value::PackageName;
-use fs_os_contract::OsRefusalKind;
 
 use crate::packages::rpm::dnf::KEY_GUARDS;
 use crate::packages::rpm::object::DNF;
@@ -169,7 +169,7 @@ fn the_default_dnf_is_proved_by_the_places_of_linux_where_the_system_has_it() {
     let places = std::sync::Arc::new(crate::places::LinuxPlaces::new());
     let rpm =
         crate::packages::rpm::Rpm::sealed(Path::new("/nowhere"), places, &[]).expect("no ids");
-    let run = rpm.elevated(vec![fs_os_contract::Argument::Flag("--version")]);
+    let run = rpm.elevated(vec![fs_core_os::Argument::Flag("--version")]);
     let run = run.expect("the real dnf5 is a tool of the system");
     assert!(run.program().identity().is_some());
     assert_eq!(run.program().path(), Path::new(DNF));
