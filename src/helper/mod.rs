@@ -14,12 +14,16 @@ mod checks;
 mod copy;
 mod entry;
 mod ledger;
+mod loader;
+mod person;
 mod reason;
 mod run;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_entry;
+#[cfg(test)]
+mod tests_person;
 #[cfg(test)]
 mod tests_run;
 
@@ -28,6 +32,8 @@ pub use checks::check_plan;
 pub use copy::{StagedCopy, copy_staged};
 pub use entry::{LoadedPlan, PlanLoader, enter, person_from_env, plan_id_from_args};
 pub use ledger::{Ledger, MAX_LEDGER_ENTRIES};
+pub use loader::{FolderPlanLoader, MAX_PLAN_FILE, Verify};
+pub use person::{open_person_folder, passwd_home, read_person_file};
 pub use run::{Places, ProcessRunner, Runner, run_plan};
 
 pub use reason::{Reason, Refused};
