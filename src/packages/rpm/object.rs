@@ -6,14 +6,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-#[cfg(test)]
-use fs_os_contract::TrustedTool;
-use fs_core_value::{PackageName, Version};
 use fs_core_value::CheckedName as _;
-use fs_os_contract::{
-    Fingerprint, OsRefusal, PackageSystemName, RepoId, TrustedProgramPart,
-};
+use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Commander, Ended, SystemCommander};
+use fs_os_contract::{Fingerprint, OsRefusal, PackageSystemName, RepoId, TrustedProgramPart};
 
 pub(crate) const RPM: &str = "/usr/bin/rpm";
 /// The REAL file of `dnf` (`/usr/bin/dnf` is a link to it, and the proof of a system tool refuses links): on the closed list of the
@@ -54,7 +50,7 @@ pub struct Rpm {
     pub(crate) prepared: crate::packages::rpm::prepared::Prepared,
     /// A tool made up for the tests (the kernel proves a real file; a test has none): never set in a release.
     #[cfg(test)]
-    pub(crate) made_up_tool: Option<TrustedTool>,
+    pub(crate) made_up_tool: Option<PathBuf>,
 }
 
 /// The ids of `off`, each checked as a plain repository id: none can be read as an option of `dnf`.

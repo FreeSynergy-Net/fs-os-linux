@@ -9,11 +9,11 @@
 
 use std::path::Path;
 
+use fs_core_value::PackageName;
+use fs_lib_system_program::Ended;
 use fs_os_contract::{
     Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PrivatePath, RootRun, TrustedTool,
 };
-use fs_core_value::PackageName;
-use fs_lib_system_program::Ended;
 
 use crate::packages::rpm::object::{RPMKEYS, Rpm};
 
@@ -111,8 +111,8 @@ impl Rpm {
     /// The elevated run of `dnf` with `arguments`; only a proved tool with the identity of its checked file is ever elevated.
     pub(crate) fn elevated(&self, arguments: Vec<Argument>) -> Result<ElevatedRun, OsRefusal> {
         #[cfg(test)]
-        if let Some(tool) = &self.made_up_tool {
-            return ElevatedRun::new(tool.clone(), arguments);
+        if let Some(path) = &self.made_up_tool {
+            return ElevatedRun::new(TrustedTool::made_up_for_kit(path), arguments);
         }
         ElevatedRun::new(self.dnf_tool()?, arguments)
     }

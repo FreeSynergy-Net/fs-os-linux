@@ -4,13 +4,13 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
+use fs_core_value::CheckedName as _;
+use fs_core_value::{PackageName, Version};
+use fs_lib_system_program::PrivateFile;
 use fs_os_contract::{
     Fact, Launch, Origin, OsRefusal, PackageSystem, PackageSystemName, PackageWork, Prepared,
     Presence, RootRun, Together,
 };
-use fs_core_value::{PackageName, Version};
-use fs_core_value::CheckedName as _;
-use fs_lib_system_program::PrivateFile;
 
 use crate::packages::rpm::answers::states;
 use crate::packages::rpm::dnf::succeeded;

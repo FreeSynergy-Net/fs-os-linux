@@ -6,9 +6,11 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 
-use fs_kernel_os::kit::FakePlaces;
-use fs_kernel_os::{Fingerprint, Origin, PackageName, PackageSystem};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::{Commander, Ended, NotStarted};
+use fs_os_contract::RootNode;
+use fs_os_contract::{Fingerprint, Origin, PackageSystem};
 
 use crate::packages::rpm::Rpm;
 
@@ -78,7 +80,7 @@ fn fingerprint(tag: &str, file: &str) -> Fingerprint {
 }
 
 fn origin(object: &Rpm, record: &str) -> Origin {
-    let name = PackageName::new(record).expect("a package name");
+    let name = PackageName::parse(record).expect("a package name");
     object.origin(&name).expect("answered")
 }
 
@@ -90,7 +92,7 @@ fn the_real_rpm_names_the_signer_of_a_signed_package_and_nothing_for_an_unsigned
     let tmp = tempfile::tempdir().unwrap();
     let object = Rpm::with_commander(
         tmp.path(),
-        Arc::new(FakePlaces::standard()),
+        Arc::new(RootNode),
         Box::new(Container(tag.clone())),
     );
     let (rsa, eddsa) = (fingerprint(&tag, "/fp-rsa"), fingerprint(&tag, "/fp-eddsa"));

@@ -2,10 +2,13 @@
 //! fingerprint, several signatures, instances that disagree, text that does not parse, a failing program, and the rows K13 of the kit.
 use std::sync::Arc;
 
-use fs_kernel_os::kit::{FakePlaces, check_package_origin};
-use fs_kernel_os::{Fingerprint, KeyId, Origin, PackageName, PackageSystem, SignatureClaim};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
+use fs_os_contract::RootNode;
+use fs_os_contract::kit::check_package_origin;
+use fs_os_contract::{Fingerprint, KeyId, Origin, PackageSystem, SignatureClaim};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, System};
@@ -70,7 +73,7 @@ pub(crate) fn answer(system: &System, program: &str, args: &[&str]) -> Option<En
 fn ask(bench: &Bench, record: &str) -> Origin {
     bench
         .rpm()
-        .origin(&PackageName::new(record).unwrap())
+        .origin(&PackageName::parse(record).unwrap())
         .expect("a question is answered")
 }
 
@@ -197,7 +200,7 @@ fn rpm_6_that_exits_0_without_a_claim_falls_back_to_the_header_signatures() {
 #[test]
 fn a_name_that_starts_with_a_dash_is_no_package_name_and_never_reaches_the_programs() {
     let bench = Bench::new();
-    assert!(PackageName::new("-x").is_none());
+    assert!(PackageName::parse("-x").is_err());
     assert_eq!(bench.calls().len(), 0);
 }
 
@@ -207,7 +210,7 @@ fn the_rows_of_the_kit_hold() {
     bench.set(|s| {
         s.installed.insert("keyed".into(), "1.0.0".into());
     });
-    let keyed = PackageName::new("keyed").unwrap();
+    let keyed = PackageName::parse("keyed").unwrap();
     let recorded = Origin::Known {
         signatures: vec![key("2134001a0c2f46c8")],
         repo: None,
@@ -215,13 +218,13 @@ fn the_rows_of_the_kit_hold() {
     let fake = Fake::new(|_, _| Err(NotStarted("not there".into())));
     let unaskable = Rpm::with_commander(
         std::path::Path::new("unused"),
-        Arc::new(FakePlaces::standard()),
+        Arc::new(RootNode),
         Box::new(fake),
     );
     let rows = check_package_origin(
         bench.rpm(),
         (&keyed, &recorded),
-        &PackageName::new("silent").unwrap(),
+        &PackageName::parse("silent").unwrap(),
         &unaskable,
     );
     assert_eq!(rows, [] as [&str; 0]);

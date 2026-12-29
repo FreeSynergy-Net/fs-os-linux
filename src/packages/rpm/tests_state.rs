@@ -2,10 +2,13 @@
 //! read as "not installed".
 use std::sync::Arc;
 
-use fs_kernel_os::kit::{FakePlaces, check_package_system};
-use fs_kernel_os::{PackageName, PackageSystem, Presence};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_lib_system_program::fake::Fake;
 use fs_lib_system_program::{Ended, NotStarted};
+use fs_os_contract::RootNode;
+use fs_os_contract::kit::check_package_system;
+use fs_os_contract::{PackageSystem, Presence};
 
 use crate::packages::rpm::Rpm;
 use crate::packages::rpm::test_kit::{Bench, name};
@@ -17,7 +20,7 @@ fn broken_rpm(answer: Broken) -> Rpm {
     let fake = Fake::new(move |_, _| answer("package tasks is not installed\n"));
     Rpm::with_commander(
         std::path::Path::new("unused"),
-        Arc::new(FakePlaces::standard()),
+        Arc::new(RootNode),
         Box::new(fake),
     )
 }
@@ -28,7 +31,7 @@ fn the_row_of_the_contract_holds() {
     bench.set(|s| {
         s.installed.insert("tasks".into(), "1.0.0".into());
     });
-    let nothing = PackageName::new("nothing").unwrap();
+    let nothing = PackageName::parse("nothing").unwrap();
     let rows = check_package_system(
         bench.rpm(),
         &nothing,
@@ -101,7 +104,7 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     says(0, "tasks|0.1.0~rc.6\n");
     assert_eq!(
         bench.rpm().installed_version(&name()),
-        fs_kernel_os::Version::parse("0.1.0-rc.6")
+        fs_core_value::Version::parse("0.1.0-rc.6").ok()
     );
     says(0, "tasks|1.0.0\ntasks|2.0.0\n");
     assert_eq!(bench.rpm().installed_version(&name()), None);
@@ -123,7 +126,7 @@ fn several_names_are_answered_each_by_its_own_line_from_one_call() {
         s.installed.insert("tasks".into(), "1.0.0".into());
         s.installed.insert("notes".into(), "2.0.0".into());
     });
-    let names = ["tasks", "gone", "notes"].map(|n| PackageName::new(n).unwrap());
+    let names = ["tasks", "gone", "notes"].map(|n| PackageName::parse(n).unwrap());
     let facts = bench.rpm().facts(&names);
     let states: Vec<_> = facts
         .iter()

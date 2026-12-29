@@ -12,8 +12,8 @@
 //! `LC_ALL=C` (the commander sets it; rpm translates "Key ID"), bounded output. What does not parse exactly is [`Origin::Unknown`],
 //! never a guess.
 
-use fs_core_value::PackageName;
 use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
 use fs_os_contract::{Fingerprint, KeyId, Origin, OsRefusal, SignatureClaim};
 
 use crate::packages::rpm::object::Rpm;
@@ -174,7 +174,7 @@ mod tests {
     use super::*;
 
     fn name() -> PackageName {
-        PackageName::new("tasks").unwrap()
+        PackageName::parse("tasks").unwrap()
     }
 
     const ID: &str = "RSA/SHA256, Thu Jul 16 01:19:54 2026, Key ID 655a4b02f577861e";

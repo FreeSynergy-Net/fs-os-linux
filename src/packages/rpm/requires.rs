@@ -6,7 +6,9 @@
 //! The answer is a courtesy so no root dialog is wasted; `dnf` stays the authority.
 
 use fs_os_contract::OsRefusal;
-use fs_kernel_signing::{Digest, Staged};
+use fs_os_contract::Staged;
+
+use crate::packages::rpm::prepared::digest_of;
 use fs_lib_system_program::PrivateFile;
 
 use crate::packages::rpm::Rpm;
@@ -111,7 +113,7 @@ impl Rpm {
         question: &str,
         unreadable: &str,
     ) -> Result<Vec<Requirement>, OsRefusal> {
-        if &Digest::of(staged.bytes()) != staged.verified().digest() {
+        if &digest_of(staged.bytes()) != staged.digest() {
             return Err(OsRefusal::failed("bytes-not-the-verified-file"));
         }
         let file = PrivateFile::write(self.dir(), "rpm", staged.bytes())

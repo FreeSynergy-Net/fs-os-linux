@@ -1,6 +1,8 @@
 //! Pattern: Test Double - the sealed run: no weak dependencies, the named repositories off, and (with a pinned key) a start only
 //! while the rpm db trusts the key; a run never names a key for dnf to import.
-use fs_kernel_os::{Fingerprint, PackageName, RepoId};
+use fs_core_value::CheckedName as _;
+use fs_core_value::PackageName;
+use fs_os_contract::{Fingerprint, RepoId};
 
 use crate::packages::rpm::dnf::KEY_GUARDS;
 use crate::packages::rpm::test_kit::Bench;
@@ -24,7 +26,7 @@ fn sealed(off: &[&'static str], key: Option<&str>) -> Bench {
 
 /// The one run of `tasks` and `notes` together; the answer is the detail of the refusal, if there is one.
 fn two_files(bench: &Bench) -> Result<(), String> {
-    let names = ["tasks", "notes"].map(|n| PackageName::new(n).unwrap());
+    let names = ["tasks", "notes"].map(|n| PackageName::parse(n).unwrap());
     let files = names
         .clone()
         .map(|n| staged(&format!("{}|1.0.0", n.as_str())));
@@ -84,7 +86,7 @@ fn a_repository_id_is_never_an_option() {
     for bad in ["", "-y", "a b", "x=1", "a*"] {
         assert_eq!(RepoId::parse(bad), None, "{bad}");
         let dir = std::path::Path::new("/nowhere");
-        let places = std::sync::Arc::new(fs_kernel_os::kit::FakePlaces::standard());
+        let places = std::sync::Arc::new(fs_os_contract::RootNode);
         let refused =
             crate::packages::rpm::Rpm::sealed(dir, places, &["channel", bad]).unwrap_err();
         assert_eq!(refused.detail(), "repository-id-not-plain", "{bad}");
