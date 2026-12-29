@@ -21,6 +21,9 @@ pub mod privilege;
 #[cfg(feature = "processes")]
 pub mod processes;
 
+#[cfg(feature = "running")]
+pub mod process_query;
+
 #[cfg(any(feature = "processes", feature = "places"))]
 pub mod session;
 
