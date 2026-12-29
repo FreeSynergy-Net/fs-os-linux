@@ -156,3 +156,101 @@ fn every_reason_gives_the_same_outward_answer() {
     assert_eq!(first.to_string(), Reason::DigestDiffers.outward().to_string());
     assert_eq!(first, Reason::Expired.outward());
 }
+
+mod run_rows {
+    use std::cell::RefCell;
+    use std::ffi::OsString;
+
+    use super::*;
+    use crate::helper::{Places, Runner, run_plan};
+
+    /// Records every line it is asked to run; checks the order promised by `run_plan` through `watch`.
+    struct Recording {
+        lines: RefCell<Vec<Vec<String>>>,
+        ledger: std::path::PathBuf,
+        claimed_at_run: RefCell<Vec<bool>>,
+        outcome: bool,
+    }
+
+    impl Runner for Recording {
+        fn run(&self, line: &[OsString]) -> Result<bool, Reason> {
+            self.lines.borrow_mut().push(line.iter().map(|w| w.to_string_lossy().into_owned()).collect());
+            let claimed = std::fs::read_dir(&self.ledger).expect("ledger").count() > 0;
+            self.claimed_at_run.borrow_mut().push(claimed);
+            Ok(self.outcome)
+        }
+    }
+
+    fn recording(ledger: &Path, outcome: bool) -> Recording {
+        Recording {
+            lines: RefCell::default(),
+            ledger: ledger.to_path_buf(),
+            claimed_at_run: RefCell::default(),
+            outcome,
+        }
+    }
+
+    fn places(scratch: &Path) -> Places {
+        Places {
+            ledger: private_folder(scratch, "ledger"),
+            copies: private_folder(scratch, "copies"),
+            staging: private_folder(scratch, "staging"),
+            person: me(),
+            root: me(),
+        }
+    }
+
+    fn now() -> Ticks {
+        Ticks::since_boot(Duration::from_secs(10))
+    }
+
+    fn boot() -> BootId {
+        BootId::parse("boot1").expect("boot")
+    }
+
+    #[test]
+    fn the_nonce_is_claimed_before_the_first_command_and_a_replay_runs_nothing() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        let places = places(scratch.path());
+        let text = plan_text(600, REMOVE);
+        let id = PlanId::of_plan(text.as_bytes());
+        let runner = recording(&places.ledger, true);
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
+        assert_eq!(*runner.claimed_at_run.borrow(), [true]);
+        assert_eq!(runner.lines.borrow()[0], ["/usr/bin/dnf5", "remove", "-y", "--", "nano"]);
+        let again = recording(&places.ledger, true);
+        assert_eq!(run_plan(text.as_bytes(), &id, &boot(), now(), &places, &again), Err(Reason::Replayed));
+        assert!(again.lines.borrow().is_empty());
+    }
+
+    #[test]
+    fn an_install_hands_the_tool_the_copy_and_removes_it_after() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        let places = places(scratch.path());
+        std::fs::write(places.staging.join("htop.rpm"), b"package bytes").expect("staged");
+        let text = plan_text(600, &install_step(&digest_of(b"package bytes"), "htop.rpm"));
+        let id = PlanId::of_plan(text.as_bytes());
+        let runner = recording(&places.ledger, true);
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
+        let line = runner.lines.borrow()[0].clone();
+        let last = line.last().expect("a path");
+        assert!(last.starts_with(places.copies.to_str().expect("text")), "{last}");
+        assert!(!last.starts_with(places.staging.to_str().expect("text")));
+        assert_eq!(std::fs::read_dir(&places.copies).expect("folder").count(), 0);
+    }
+
+    #[test]
+    fn a_failing_step_ends_the_run_and_a_wrong_id_runs_nothing() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        let places = places(scratch.path());
+        let text = plan_text(600, REMOVE);
+        let id = PlanId::of_plan(text.as_bytes());
+        let failing = recording(&places.ledger, false);
+        assert_eq!(run_plan(text.as_bytes(), &id, &boot(), now(), &places, &failing), Err(Reason::StepFailed));
+        let other = PlanId::of_plan(b"another plan");
+        let never = recording(&places.ledger, true);
+        assert_eq!(run_plan(text.as_bytes(), &other, &boot(), now(), &places, &never), Err(Reason::IdDiffers));
+        assert!(never.lines.borrow().is_empty());
+        assert_eq!(run_plan(b"not a plan", &id, &boot(), now(), &places, &never), Err(Reason::BadPlan));
+    }
+}

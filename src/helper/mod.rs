@@ -13,6 +13,7 @@ mod argv;
 mod checks;
 mod copy;
 mod ledger;
+mod run;
 #[cfg(test)]
 mod tests;
 
@@ -20,6 +21,7 @@ pub use argv::{DNF5, command_for};
 pub use checks::check_plan;
 pub use copy::{StagedCopy, copy_staged};
 pub use ledger::{Ledger, MAX_LEDGER_ENTRIES};
+pub use run::{Places, ProcessRunner, Runner, run_plan};
 
 /// Why the helper refused. For the log of the helper, never for the person's screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,7 +43,11 @@ pub enum Reason {
     StagedNotOk,
     /// The digest of the staged file or of its copy is not the digest in the plan.
     DigestDiffers,
-    /// A file operation failed.
+    /// The plan does not read, or a step has no command.
+    BadPlan,
+    /// A step's command ended with a failure.
+    StepFailed,
+    /// A file operation or a start failed.
     Io,
 }
 

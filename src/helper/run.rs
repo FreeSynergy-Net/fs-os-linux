@@ -1,0 +1,131 @@
+//! One run of a verified plan: the order that makes the helper safe. The plan bytes arrive already verified by the door (signature, and the id
+//! asked for); this function checks them against the machine, claims the nonce BEFORE anything runs, and runs the steps one by one, each as a
+//! command built by [`command_for`](super::command_for) and started through a [`Runner`].
+
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use fs_core_os::{InstallPlan, PlanId, PlanStep};
+use fs_core_time::{BootId, Ticks};
+
+use super::{Ledger, Reason, check_plan, command_for, copy_staged};
+
+/// The places and users of one run; production values are the constants of the binary, rows use their own folders.
+#[derive(Debug, Clone)]
+pub struct Places {
+    /// The root-owned ledger folder of used nonces.
+    pub ledger: PathBuf,
+    /// The root-owned folder the copies of staged files are made in.
+    pub copies: PathBuf,
+    /// The private staging folder of the person (owned by `person`).
+    pub staging: PathBuf,
+    /// The user id of the person who asked.
+    pub person: u32,
+    /// The user id that must own the ledger and the copies (root in production).
+    pub root: u32,
+}
+
+/// Starts ONE command line (program first) and says whether it succeeded. A fake of the rows and [`ProcessRunner`] implement it.
+pub trait Runner {
+    /// Runs `line`.
+    ///
+    /// # Errors
+    /// `Io` when it could not be started or waited for or ran too long; `Ok(false)` when it ended with a failure.
+    fn run(&self, line: &[OsString]) -> Result<bool, Reason>;
+}
+
+/// The real runner: the program of the line with a CLEARED environment (a fixed `PATH` only), no input, bounded in time and killed when it
+/// runs longer.
+#[derive(Debug, Clone, Copy)]
+pub struct ProcessRunner {
+    limit: Duration,
+}
+
+impl ProcessRunner {
+    /// A runner that gives a command `limit` and then kills it.
+    #[must_use]
+    pub const fn new(limit: Duration) -> Self {
+        Self { limit }
+    }
+}
+
+impl Runner for ProcessRunner {
+    fn run(&self, line: &[OsString]) -> Result<bool, Reason> {
+        let (program, arguments) = line.split_first().ok_or(Reason::Io)?;
+        let mut child = Command::new(program)
+            .args(arguments)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("LANG", "C")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| Reason::Io)?;
+        let started = Instant::now();
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => return Ok(status.success()),
+                Ok(None) if started.elapsed() < self.limit => {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(Reason::Io);
+                }
+            }
+        }
+    }
+}
+
+/// Runs the verified plan `bytes` that was asked for as `asked`, on a machine with boot id `boot` and boot-clock ticks `now`.
+///
+/// Order: parse, check (id, boot, expiry), claim the nonce in the root-owned ledger, then every step in turn (an install is copied first and the
+/// tool gets the copy). The first failing step ends the run; the copies are removed. `Ok` means every step ended well.
+///
+/// # Errors
+/// A [`Reason`] for the helper's log; the outward answer is always the one [`Refused`](super::Refused). A plan that does not parse is
+/// `BadPlan`; a step that ends with a failure is `StepFailed`.
+pub fn run_plan(
+    bytes: &[u8],
+    asked: &PlanId,
+    boot: &BootId,
+    now: Ticks,
+    places: &Places,
+    runner: &dyn Runner,
+) -> Result<(), Reason> {
+    let plan = InstallPlan::parse(bytes).map_err(|_| Reason::BadPlan)?;
+    check_plan(&plan, bytes, asked, boot, now)?;
+    Ledger::open(&places.ledger, places.root)?.claim(
+        plan.nonce(),
+        plan.expires().elapsed().as_secs(),
+        now.elapsed().as_secs(),
+    )?;
+    for step in plan.steps() {
+        let copy = match step {
+            PlanStep::Install {
+                digest, staged, ..
+            } => Some(copy_staged(
+                &places.staging,
+                staged,
+                digest,
+                places.person,
+                &places.copies,
+                places.root,
+            )?),
+            _ => None,
+        };
+        let line = command_for(step, copy.as_ref().map(super::StagedCopy::path)).ok_or(Reason::BadPlan)?;
+        let ended = runner.run(&line);
+        if let Some(copy) = &copy {
+            let _ = std::fs::remove_file(copy.path());
+        }
+        if !ended? {
+            return Err(Reason::StepFailed);
+        }
+    }
+    Ok(())
+}
