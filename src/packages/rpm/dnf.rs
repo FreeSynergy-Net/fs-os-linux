@@ -1,18 +1,18 @@
 //! Pattern: Strategy - the runs of `dnf` and `rpmkeys`: the person's questions (the pinned key, the repositories) and the one
 //! elevated command of a write step.
 //!
-//! The elevated run goes through the `RootRun` the rules around a package system hand in (`fs_kernel_os::Native`): `dnf` is proved
-//! a tool of the system first (`fs_kernel_os::trust_system_tool`: on the closed list of this family, owned by root at every level,
+//! The elevated run goes through the `RootRun` the rules around a package system hand in (`fs_os_contract::Native`): `dnf` is proved
+//! a tool of the system first (`fs_os_contract::trust_system_tool`: on the closed list of this family, owned by root at every level,
 //! no link), the host's `Privilege` asks the person EVERY time. This file never starts `pkexec` itself. Every argument of the
 //! elevated run is typed (`Argument`): the words of this file, the package name, the files of the private folder; the names and
 //! files come after `--`.
 
 use std::path::Path;
 
-use fs_kernel_os::{
-    Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PackageName, PrivatePath, RootRun,
-    TrustedProgram, trust_system_tool,
+use fs_os_contract::{
+    Anchor, Argument, ElevatedRun, Ended as Elevated, OsRefusal, PrivatePath, RootRun, TrustedTool,
 };
+use fs_core_value::PackageName;
 use fs_lib_system_program::Ended;
 
 use crate::packages::rpm::object::{RPMKEYS, Rpm};
@@ -102,8 +102,9 @@ impl Rpm {
 
     /// The proof of `dnf`: the kernel walks the real file (on the closed list of this family, below a tools place, no link, owned
     /// by root at every level).
-    fn dnf_tool(&self) -> Result<TrustedProgram, OsRefusal> {
-        trust_system_tool(self.places.as_ref(), &self.dnf)
+    fn dnf_tool(&self) -> Result<TrustedTool, OsRefusal> {
+        self.tools
+            .trust_tool(&self.dnf)
             .map_err(|refused| OsRefusal::forbidden(&refused.to_string()))
     }
 
@@ -111,7 +112,7 @@ impl Rpm {
     pub(crate) fn elevated(&self, arguments: Vec<Argument>) -> Result<ElevatedRun, OsRefusal> {
         #[cfg(test)]
         if let Some(tool) = &self.made_up_tool {
-            return ElevatedRun::made_up_for_kit(tool.clone(), arguments);
+            return ElevatedRun::new(tool.clone(), arguments);
         }
         ElevatedRun::new(self.dnf_tool()?, arguments)
     }

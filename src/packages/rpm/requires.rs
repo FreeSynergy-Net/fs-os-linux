@@ -5,7 +5,7 @@
 //! after the signature and the hash were checked (a hostile file never reaches the parser of `rpm` before that).
 //! The answer is a courtesy so no root dialog is wasted; `dnf` stays the authority.
 
-use fs_kernel_os::OsRefusal;
+use fs_os_contract::OsRefusal;
 use fs_kernel_signing::{Digest, Staged};
 use fs_lib_system_program::PrivateFile;
 

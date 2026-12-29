@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use fs_kernel_os::OsRefusal;
+use fs_os_contract::OsRefusal;
 use fs_kernel_signing::Digest;
 
 /// The digests of the files this object wrote, by path.

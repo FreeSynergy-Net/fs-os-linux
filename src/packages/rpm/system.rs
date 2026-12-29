@@ -1,13 +1,15 @@
-//! Pattern: Strategy - the format `rpm` as a `fs_kernel_os::PackageSystem`: what is installed, where a package came from, the file
+//! Pattern: Strategy - the format `rpm` as a `fs_os_contract::PackageSystem`: what is installed, where a package came from, the file
 //! that waits for `dnf`, the removal, whether `rpm` is at work. The batch question answers with a constant number of `rpm` calls.
 
 use std::ffi::OsStr;
 use std::path::Path;
 
-use fs_kernel_os::{
-    Fact, Launch, Origin, OsRefusal, PackageName, PackageSystem, PackageSystemName, PackageWork,
-    Prepared, Presence, RootRun, Together, Version,
+use fs_os_contract::{
+    Fact, Launch, Origin, OsRefusal, PackageSystem, PackageSystemName, PackageWork, Prepared,
+    Presence, RootRun, Together,
 };
+use fs_core_value::{PackageName, Version};
+use fs_core_value::CheckedName as _;
 use fs_lib_system_program::PrivateFile;
 
 use crate::packages::rpm::answers::states;
@@ -147,9 +149,9 @@ impl Prepared for Waiting<'_> {
         let mut lines = ended.out.lines();
         match (lines.next().and_then(|l| l.split_once('|')), lines.next()) {
             (Some((name, version)), None) => {
-                let name = PackageName::new(name)
-                    .ok_or_else(|| OsRefusal::failed("unreadable-package"))?;
-                Ok((name, Version::parse(version)))
+                let name = PackageName::parse(name)
+                    .map_err(|_| OsRefusal::failed("unreadable-package"))?;
+                Ok((name, Version::parse(version).ok()))
             }
             _ => Err(OsRefusal::failed("unreadable-package")),
         }
