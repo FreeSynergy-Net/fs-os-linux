@@ -47,6 +47,18 @@ fn the_environment_is_cleared_to_the_session_names_and_a_fixed_path() {
             .all(|k| k == "PATH" || fs_core_os::START_ENV.contains(&k.as_str())),
         "{envs:?}"
     );
+    for name in [
+        "HOME",
+        "USER",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CACHE_HOME",
+    ] {
+        assert!(
+            !envs.iter().any(|k| k == name),
+            "{name} must never reach the elevation: {envs:?}"
+        );
+    }
     let args: Vec<_> = command
         .get_args()
         .map(|a| a.to_string_lossy().into_owned())
