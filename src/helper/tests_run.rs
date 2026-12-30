@@ -213,3 +213,70 @@ fn an_install_makes_its_package_removable_and_a_remove_makes_it_not_ours_again()
     run_plan(remove.as_bytes(), &id, &boot(), now(), &places, &runner).expect("remove");
     assert!(!installed.contains(&htop));
 }
+
+#[test]
+fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own_command() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    ours(&places, "nano");
+    let mut steps = Vec::new();
+    for (index, name) in ["fs-filesystem", "fs-module", "fs-program"]
+        .into_iter()
+        .enumerate()
+    {
+        // 13 bytes each, so the size of the step fits, and different bytes, so the three copies have three names
+        let bytes = format!("package byte{index}");
+        std::fs::write(places.staging.join(format!("{name}.rpm")), &bytes).expect("staged");
+        steps.push(
+            install_step(&digest_of(bytes.as_bytes()), &format!("{name}.rpm"))
+                .replace("\"htop\"", &format!("\"{name}\"")),
+        );
+    }
+    steps.push(REMOVE.to_owned());
+    let text = plan_text(600, &steps.join("\n[[step]]\n"));
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
+    let lines = runner.lines.borrow();
+    assert_eq!(lines.len(), 2, "one install transaction, one remove");
+    let install = &lines[0];
+    assert_eq!(&install[..2], ["/usr/bin/dnf5", "install"]);
+    let after_marker = install
+        .iter()
+        .skip_while(|word| *word != "--")
+        .skip(1)
+        .count();
+    assert_eq!(after_marker, 3, "all three copies in the one command");
+    assert_eq!(lines[1], ["/usr/bin/dnf5", "remove", "-y", "--", "nano"]);
+    let installed = Installed::open(&places.installed, places.root).expect("folder");
+    for name in ["fs-filesystem", "fs-module", "fs-program"] {
+        assert!(installed.contains(&PackageName::parse(name).expect("name")));
+    }
+    assert!(!installed.contains(&PackageName::parse("nano").expect("name")));
+    assert_eq!(
+        std::fs::read_dir(&places.copies).expect("folder").count(),
+        0
+    );
+}
+
+#[test]
+fn a_copy_that_fails_leaves_no_copy_and_runs_no_command() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    std::fs::write(places.staging.join("one.rpm"), b"package bytes").expect("staged");
+    // the second staged file is missing
+    let digest = digest_of(b"package bytes");
+    let steps = [
+        install_step(&digest, "one.rpm"),
+        install_step(&digest, "two.rpm").replace("\"htop\"", "\"other\""),
+    ];
+    let text = plan_text(600, &steps.join("\n[[step]]\n"));
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    assert!(run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).is_err());
+    assert!(runner.lines.borrow().is_empty());
+    assert_eq!(
+        std::fs::read_dir(&places.copies).expect("folder").count(),
+        0
+    );
+}

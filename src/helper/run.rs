@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use fs_core_os::{InstallPlan, PlanId, PlanStep, UserId};
 use fs_core_time::{BootId, Ticks};
 
-use super::{Installed, Ledger, Reason, check_plan, command_for, copy_staged};
+use super::{Installed, Ledger, Reason, check_plan, command_for, copy_staged, installs_command};
 
 /// The places and users of one run; production values are the constants of the binary, rows use their own folders.
 #[derive(Debug, Clone)]
@@ -119,38 +119,85 @@ pub fn run_plan(
         plan.expires().elapsed().as_secs(),
         now.elapsed().as_secs(),
     )?;
-    for step in plan.steps() {
-        let copy = match step {
-            PlanStep::Install {
-                digest,
-                size,
-                staged,
-                ..
-            } => Some(copy_staged(
-                &places.staging,
-                staged,
-                digest,
-                *size,
-                places.person,
-                &places.copies,
-                places.root,
-            )?),
-            _ => None,
-        };
-        let line =
-            command_for(step, copy.as_ref().map(super::StagedCopy::path)).ok_or(Reason::BadPlan)?;
-        let ended = runner.run(&line);
-        if let Some(copy) = &copy {
-            let _ = std::fs::remove_file(copy.path());
-        }
-        if !ended? {
-            return Err(Reason::StepFailed);
-        }
-        match step {
-            PlanStep::Install { name, .. } => installed.record(name)?,
-            PlanStep::Remove { name, .. } => installed.forget(name)?,
-            _ => {}
+    let steps = plan.steps();
+    let mut at = 0;
+    while at < steps.len() {
+        if matches!(steps[at], PlanStep::Install { .. }) {
+            // every install of a run of installs goes to the tool in ONE transaction: the packages of a plan need each other
+            let end = steps[at..]
+                .iter()
+                .position(|step| !matches!(step, PlanStep::Install { .. }))
+                .map_or(steps.len(), |count| at + count);
+            run_installs(&steps[at..end], places, runner, &installed)?;
+            at = end;
+        } else {
+            let line = command_for(&steps[at], None).ok_or(Reason::BadPlan)?;
+            if !runner.run(&line)? {
+                return Err(Reason::StepFailed);
+            }
+            if let PlanStep::Remove { name, .. } = &steps[at] {
+                installed.forget(name)?;
+            }
+            at += 1;
         }
     }
     Ok(())
+}
+
+/// Copies every staged file of `steps` (all installs), runs ONE transaction over the copies, removes the copies and records the names.
+fn run_installs(
+    steps: &[PlanStep],
+    places: &Places,
+    runner: &dyn Runner,
+    installed: &Installed,
+) -> Result<(), Reason> {
+    let mut copies: Vec<super::StagedCopy> = Vec::new();
+    for step in steps {
+        let PlanStep::Install {
+            digest,
+            size,
+            staged,
+            ..
+        } = step
+        else {
+            return Err(Reason::BadPlan);
+        };
+        match copy_staged(
+            &places.staging,
+            staged,
+            digest,
+            *size,
+            places.person,
+            &places.copies,
+            places.root,
+        ) {
+            Ok(copy) => copies.push(copy),
+            Err(reason) => {
+                remove_copies(&copies);
+                return Err(reason);
+            }
+        }
+    }
+    let paths: Vec<&std::path::Path> = copies.iter().map(super::StagedCopy::path).collect();
+    let Some(line) = installs_command(&paths) else {
+        remove_copies(&copies);
+        return Err(Reason::BadPlan);
+    };
+    let ended = runner.run(&line);
+    remove_copies(&copies);
+    if !ended? {
+        return Err(Reason::StepFailed);
+    }
+    for step in steps {
+        if let PlanStep::Install { name, .. } = step {
+            installed.record(name)?;
+        }
+    }
+    Ok(())
+}
+
+fn remove_copies(copies: &[super::StagedCopy]) {
+    for copy in copies {
+        let _ = std::fs::remove_file(copy.path());
+    }
 }
