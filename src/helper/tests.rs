@@ -198,6 +198,9 @@ fn the_command_of_a_step_is_built_from_compiled_words_and_the_copy() {
     assert_eq!(words[0], "/usr/bin/dnf5");
     assert!(words.contains(&"--setopt=*.gpgcheck=1".to_owned()));
     assert!(words.contains(&"--setopt=localpkg_gpgcheck=1".to_owned()));
+    // only what the plan names: no weak dependency, no repository
+    assert!(words.contains(&"--setopt=install_weak_deps=False".to_owned()));
+    assert!(words.contains(&"--disablerepo=*".to_owned()));
     assert_eq!(words[words.len() - 2], "--");
     assert_eq!(words[words.len() - 1], "/var/lib/fs/copies/abc.rpm");
     assert!(
@@ -214,7 +217,8 @@ fn the_command_of_a_step_is_built_from_compiled_words_and_the_copy() {
         .iter()
         .map(|w| w.to_string_lossy().into_owned())
         .collect();
-    assert_eq!(words, ["/usr/bin/dnf5", "remove", "-y", "--", "nano"]);
+    // one named package only: `rpm -e` refuses when another package needs it and removes no dependent and no dependency
+    assert_eq!(words, ["/usr/bin/rpm", "-e", "--", "nano"]);
 }
 
 #[test]

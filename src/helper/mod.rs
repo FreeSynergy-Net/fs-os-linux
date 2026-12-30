@@ -28,7 +28,7 @@ mod tests_person;
 #[cfg(test)]
 mod tests_run;
 
-pub use argv::{DNF5, command_for, installs_command};
+pub use argv::{DNF5, RPM, command_for, installs_command};
 pub use checks::check_plan;
 pub use copy::{StagedCopy, copy_staged};
 pub use entry::{LoadedPlan, PlanLoader, enter, person_from_env, plan_id_from_args};

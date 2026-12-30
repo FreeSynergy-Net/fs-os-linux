@@ -84,7 +84,7 @@ fn the_nonce_is_claimed_before_the_first_command_and_a_replay_runs_nothing() {
     assert_eq!(*runner.claimed_at_run.borrow(), [true]);
     assert_eq!(
         runner.lines.borrow()[0],
-        ["/usr/bin/dnf5", "remove", "-y", "--", "nano"]
+        ["/usr/bin/rpm", "-e", "--", "nano"]
     );
     // The remove forgot the name; it is recorded again so the replay is judged by the nonce, not by the ledger of names.
     ours(&places, "nano");
@@ -254,7 +254,7 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
         .skip(1)
         .count();
     assert_eq!(after_marker, 3, "all three copies in the one command");
-    assert_eq!(lines[1], ["/usr/bin/dnf5", "remove", "-y", "--", "nano"]);
+    assert_eq!(lines[1], ["/usr/bin/rpm", "-e", "--", "nano"]);
     let installed = Installed::open(&places.installed, places.root).expect("folder");
     for name in ["fs-filesystem", "fs-module", "fs-program"] {
         assert!(installed.contains(&PackageName::parse(name).expect("name")));
