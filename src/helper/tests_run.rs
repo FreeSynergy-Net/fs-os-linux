@@ -9,7 +9,9 @@ use std::time::Duration;
 use fs_core_os::PlanId;
 use fs_core_time::{BootId, Ticks};
 
-use super::tests::{REMOVE, digest_of, install_step, me, plan_text, private_folder, staged_name};
+use super::tests::{
+    REMOVE, digest_of, install_step, me, plan_text, private_folder, rpm_bytes, staged_name,
+};
 use super::{Installed, Reason};
 use fs_core_value::{CheckedName as _, PackageName};
 use std::ffi::OsString;
@@ -22,22 +24,9 @@ pub(super) struct Recording {
     pub(super) ledger: std::path::PathBuf,
     claimed_at_run: RefCell<Vec<bool>>,
     outcome: bool,
-    /// What the header of a copy says its name is, by the file stem of the copy (the digest); a copy not listed says `htop`.
-    pub(super) header_names: RefCell<std::collections::HashMap<String, String>>,
 }
 
 impl Runner for Recording {
-    fn query(&self, line: &[OsString]) -> Result<Vec<u8>, Reason> {
-        let copy = std::path::Path::new(line.last().expect("a copy"));
-        let stem = copy
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .unwrap_or_default()
-            .to_owned();
-        let said = self.header_names.borrow().get(&stem).cloned();
-        Ok(said.unwrap_or_else(|| "htop".to_owned()).into_bytes())
-    }
-
     fn run(&self, line: &[OsString]) -> Result<bool, Reason> {
         self.lines.borrow_mut().push(
             line.iter()
@@ -56,7 +45,6 @@ pub(super) fn recording(ledger: &Path, outcome: bool) -> Recording {
         ledger: ledger.to_path_buf(),
         claimed_at_run: RefCell::default(),
         outcome,
-        header_names: RefCell::default(),
     }
 }
 
@@ -114,9 +102,13 @@ fn the_nonce_is_claimed_before_the_first_command_and_a_replay_runs_nothing() {
 fn an_install_hands_the_tool_the_copy_and_removes_it_after() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
-    let digest = digest_of(b"package bytes");
-    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
-    let text = plan_text(600, &install_step(&digest, &staged_name(&digest)));
+    let bytes = rpm_bytes("htop");
+    let digest = digest_of(&bytes);
+    std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
+    let text = plan_text(
+        600,
+        &install_step(&digest, &staged_name(&digest), bytes.len()),
+    );
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
     run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
@@ -218,9 +210,13 @@ fn a_remove_of_a_package_no_plan_installed_is_refused_before_anything_is_claimed
 fn an_install_makes_its_package_removable_and_a_remove_makes_it_not_ours_again() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
-    let digest = digest_of(b"package bytes");
-    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
-    let install = plan_text(600, &install_step(&digest, &staged_name(&digest)));
+    let bytes = rpm_bytes("htop");
+    let digest = digest_of(&bytes);
+    std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
+    let install = plan_text(
+        600,
+        &install_step(&digest, &staged_name(&digest), bytes.len()),
+    );
     let id = PlanId::of_plan(install.as_bytes());
     let runner = recording(&places.ledger, true);
     run_plan(install.as_bytes(), &id, &boot(), now(), &places, &runner).expect("install");

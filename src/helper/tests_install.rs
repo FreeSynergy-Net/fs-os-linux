@@ -1,17 +1,14 @@
 //! Rows of the installs of a plan: one transaction for all installs, a failing copy, a staged name that is not its digest, a header whose name
-//! differs from the step, and the deadline of a query.
+//! differs from the step, and a header that does not read.
 //!
 //! Pattern: Table of rows over the recording runner of `tests_run`.
-
-use std::ffi::OsString;
-use std::time::Duration;
 
 use fs_core_os::PlanId;
 use fs_core_value::{CheckedName as _, PackageName};
 
-use super::tests::{REMOVE, digest_of, install_step, plan_text, staged_name};
+use super::tests::{REMOVE, digest_of, install_step, plan_text, rpm_bytes, staged_name};
 use super::tests_run::{boot, now, ours, places, recording};
-use super::{Installed, Reason, Runner as _, run_plan};
+use super::{Installed, Reason, run_plan};
 
 #[test]
 fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own_command() {
@@ -19,18 +16,13 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
     let places = places(scratch.path());
     ours(&places, "nano");
     let mut steps = Vec::new();
-    let mut header_names = std::collections::HashMap::new();
-    for (index, name) in ["fs-filesystem", "fs-module", "fs-program"]
-        .into_iter()
-        .enumerate()
-    {
-        // 13 bytes each, so the size of the step fits, and different bytes, so the three copies have three names
-        let bytes = format!("package byte{index}");
-        let digest = digest_of(bytes.as_bytes());
-        header_names.insert(digest.to_string(), name.to_owned());
+    for name in ["fs-filesystem", "fs-module", "fs-program"] {
+        // the header of each file names its own package, so the three copies have three digests
+        let bytes = rpm_bytes(name);
+        let digest = digest_of(&bytes);
         std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
         steps.push(
-            install_step(&digest, &staged_name(&digest))
+            install_step(&digest, &staged_name(&digest), bytes.len())
                 .replace("\"htop\"", &format!("\"{name}\"")),
         );
     }
@@ -38,7 +30,6 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
     let text = plan_text(600, &steps.join("\n[[step]]\n"));
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
-    *runner.header_names.borrow_mut() = header_names;
     run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
     let lines = runner.lines.borrow();
     assert_eq!(lines.len(), 2, "one install transaction, one remove");
@@ -70,8 +61,8 @@ fn a_copy_that_fails_leaves_no_copy_and_runs_no_command() {
     std::fs::write(places.staging.join(staged_name(&one)), b"package byte1").expect("staged");
     // the second staged file is missing
     let steps = [
-        install_step(&one, &staged_name(&one)),
-        install_step(&two, &staged_name(&two)).replace("\"htop\"", "\"other\""),
+        install_step(&one, &staged_name(&one), 13),
+        install_step(&two, &staged_name(&two), 13).replace("\"htop\"", "\"other\""),
     ];
     let text = plan_text(600, &steps.join("\n[[step]]\n"));
     let id = PlanId::of_plan(text.as_bytes());
@@ -91,7 +82,7 @@ fn a_staged_name_that_is_not_the_digest_of_its_bytes_is_refused_before_anything_
     let digest = digest_of(b"package bytes");
     for name in ["htop.rpm", "../x.rpm", "-x.rpm"] {
         std::fs::write(places.staging.join("htop.rpm"), b"package bytes").expect("staged");
-        let text = plan_text(600, &install_step(&digest, name));
+        let text = plan_text(600, &install_step(&digest, name, 13));
         let Ok(plan) = fs_core_os::InstallPlan::parse(text.as_bytes()) else {
             continue; // a name the plan parser itself refuses
         };
@@ -106,8 +97,13 @@ fn a_staged_name_that_is_not_the_digest_of_its_bytes_is_refused_before_anything_
         assert!(runner.lines.borrow().is_empty());
     }
     // the right name is accepted
-    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
-    let text = plan_text(600, &install_step(&digest, &staged_name(&digest)));
+    let bytes = rpm_bytes("htop");
+    let digest = digest_of(&bytes);
+    std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
+    let text = plan_text(
+        600,
+        &install_step(&digest, &staged_name(&digest), bytes.len()),
+    );
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
     run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
@@ -117,16 +113,16 @@ fn a_staged_name_that_is_not_the_digest_of_its_bytes_is_refused_before_anything_
 fn a_package_whose_header_names_another_package_is_refused_and_nothing_is_recorded() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
-    let digest = digest_of(b"package bytes");
-    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
     // the plan claims `htop`; the header of the file says it is `systemd`
-    let text = plan_text(600, &install_step(&digest, &staged_name(&digest)));
+    let bytes = rpm_bytes("systemd");
+    let digest = digest_of(&bytes);
+    std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
+    let text = plan_text(
+        600,
+        &install_step(&digest, &staged_name(&digest), bytes.len()),
+    );
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
-    runner
-        .header_names
-        .borrow_mut()
-        .insert(digest.to_string(), "systemd".to_owned());
     assert_eq!(
         run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
         Err(Reason::BadPlan)
@@ -142,29 +138,56 @@ fn a_package_whose_header_names_another_package_is_refused_and_nothing_is_record
 }
 
 #[test]
-fn a_query_that_writes_too_much_or_runs_too_long_is_an_error_not_a_hang() {
-    use super::ProcessRunner;
-    let runner = ProcessRunner::new(Duration::from_secs(5));
-    let line = |words: &[&str]| words.iter().map(OsString::from).collect::<Vec<_>>();
-    // a short answer comes back whole
-    assert_eq!(
-        runner
-            .query(&line(&["/usr/bin/printf", "htop"]))
-            .expect("an answer"),
-        b"htop"
+fn a_file_whose_header_does_not_read_is_refused_before_anything_runs() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    // the bytes are the ones the plan names (digest and size agree), but they are not a package file
+    let bytes = b"not a package".to_vec();
+    let digest = digest_of(&bytes);
+    std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
+    let text = plan_text(
+        600,
+        &install_step(&digest, &staged_name(&digest), bytes.len()),
     );
-    // a command that keeps writing is cut at the bound and ended by the broken pipe
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
     assert_eq!(
-        runner.query(&line(&["/usr/bin/yes"])),
-        Err(Reason::Io),
-        "more than the bound"
-    );
-    // a failing command is an error
-    assert_eq!(runner.query(&line(&["/usr/bin/false"])), Err(Reason::Io));
-    // one that runs past the limit is killed
-    let slow = ProcessRunner::new(Duration::from_millis(300));
-    assert_eq!(
-        slow.query(&line(&["/usr/bin/sleep", "30"])),
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
         Err(Reason::Io)
+    );
+    assert!(runner.lines.borrow().is_empty(), "no transaction ran");
+}
+
+/// A runner whose transaction succeeds and then takes the right to write away from the folder of installed names.
+struct LocksTheLedger(std::path::PathBuf);
+
+impl super::Runner for LocksTheLedger {
+    fn run(&self, _line: &[std::ffi::OsString]) -> Result<bool, Reason> {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o500)).expect("mode");
+        Ok(true)
+    }
+}
+
+#[test]
+fn a_ledger_write_that_fails_after_the_transaction_is_its_own_reason() {
+    use super::tests::me;
+    if me() == 0 {
+        return; // root writes into a folder of mode 0500; the row needs a person
+    }
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    let bytes = rpm_bytes("htop");
+    let digest = digest_of(&bytes);
+    std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
+    let text = plan_text(
+        600,
+        &install_step(&digest, &staged_name(&digest), bytes.len()),
+    );
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = LocksTheLedger(places.installed.clone());
+    assert_eq!(
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
+        Err(Reason::InstalledButNotRecorded)
     );
 }

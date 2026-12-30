@@ -18,20 +18,6 @@ pub const RPM: &str = "/usr/bin/rpm";
 /// package comes from the helper's own copy; every dependency is another package of the same plan, which goes in the same transaction).
 const INSTALL_ONLY_NAMED: [&str; 2] = ["--setopt=install_weak_deps=False", "--disablerepo=*"];
 
-/// The command line that asks the package database tool for the NAME inside the package file `copy` (the header of the file, not the
-/// name the plan claims). `None` for a path that is not absolute.
-#[must_use]
-pub fn name_query_command(copy: &Path) -> Option<Vec<OsString>> {
-    if !copy.is_absolute() {
-        return None;
-    }
-    let mut line: Vec<OsString> = [RPM, "-qp", "--nomanifest", "--qf", "%{NAME}", "--"]
-        .map(OsString::from)
-        .to_vec();
-    line.push(copy.as_os_str().to_owned());
-    Some(line)
-}
-
 /// What makes `-y` unable to import a key: every package must verify against a key the rpm database already trusts (measured 21.12.2026).
 const KEY_GUARDS: [&str; 3] = [
     "--setopt=*.gpgkey=",

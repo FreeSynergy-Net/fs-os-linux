@@ -78,9 +78,6 @@ impl Runner for Never {
     fn run(&self, _line: &[OsString]) -> Result<bool, Reason> {
         Ok(true)
     }
-    fn query(&self, _line: &[OsString]) -> Result<Vec<u8>, Reason> {
-        Err(Reason::Io)
-    }
 }
 
 #[test]

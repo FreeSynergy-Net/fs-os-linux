@@ -34,6 +34,9 @@ pub enum Reason {
     NoSpace,
     /// A file operation or a start failed.
     Io,
+    /// The transaction installed the packages, then writing their names to the ledger of installed names failed: the packages are installed
+    /// and unrecorded (a later remove of them is refused as not ours until a repair path exists).
+    InstalledButNotRecorded,
 }
 
 /// The ONE answer outward: a refusal says nothing about why.

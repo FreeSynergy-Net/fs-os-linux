@@ -92,7 +92,12 @@ mod linux {
             Ok(()) => ExitCode::SUCCESS,
             Err(reason) => {
                 // the one equal outward word; the reason is a stable word for the log of the system
-                eprintln!("fs-install-helper: refused ({reason:?})");
+                if reason == Reason::InstalledButNotRecorded {
+                    // not a refusal: the packages ARE installed; the one result line says so, so the log shows what is left to repair
+                    eprintln!("fs-install-helper: installed but not recorded ({reason:?})");
+                } else {
+                    eprintln!("fs-install-helper: refused ({reason:?})");
+                }
                 ExitCode::FAILURE
             }
         }

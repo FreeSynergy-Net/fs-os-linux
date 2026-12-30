@@ -1,11 +1,14 @@
-//! The installs of a plan: every staged file is copied and its own name read, ONE transaction runs over the copies, the staged files of a
+//! The installs of a plan: every staged file is copied and the name in its own header read, ONE transaction runs over the copies, the staged files of a
 //! consumed plan are swept.
 //!
 //! Pattern: Template Method (copy, measure the name, run, record); split from `run` for size.
+//!
+//! Only the NAME of the header is compared with the step: the step carries a FreeSynergy version (semver), not the native version and
+//! release of the header, and no architecture (card in the checklist).
 
 use fs_core_os::{InstallPlan, PlanStep};
 
-use super::{Installed, Places, Reason, Runner, copy_staged, installs_command, name_query_command};
+use super::{Installed, Places, Reason, Runner, copy_staged, identity_of_file, installs_command};
 
 /// Copies every staged file of `steps` (all installs), runs ONE transaction over the copies, removes the copies and records the names.
 pub(super) fn run_installs(
@@ -41,18 +44,16 @@ pub(super) fn run_installs(
             }
         }
     }
-    // the ledger records the name INSIDE the package, never the name the plan claims: a later `rpm -e` of a recorded name must name what
+    // the ledger records the name INSIDE the package (read by our own bounded reader, never by the tool that parses it as root), never the name the plan claims: a later `rpm -e` of a recorded name must name what
     // this plan installed
     for (step, copy) in steps.iter().zip(&copies) {
         let PlanStep::Install { name, .. } = step else {
             continue;
         };
-        let measured = name_query_command(copy.path())
-            .ok_or(Reason::BadPlan)
-            .and_then(|line| runner.query(&line));
+        let measured = identity_of_file(copy.path());
         let same = measured
             .as_ref()
-            .is_ok_and(|bytes| bytes.as_slice() == name.to_string().as_bytes());
+            .is_ok_and(|identity| identity.name == name.to_string());
         if !same {
             remove_copies(&copies);
             return Err(if measured.is_ok() {
@@ -74,7 +75,10 @@ pub(super) fn run_installs(
     }
     for step in steps {
         if let PlanStep::Install { name, .. } = step {
-            installed.record(name)?;
+            // the packages are installed now: a failed write is its own reason, so the log says "installed, not recorded" and not a plain failure
+            installed
+                .record(name)
+                .map_err(|_| Reason::InstalledButNotRecorded)?;
         }
     }
     Ok(())

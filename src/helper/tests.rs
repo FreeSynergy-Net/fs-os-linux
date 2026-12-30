@@ -42,10 +42,16 @@ pub(super) fn staged_name(digest: &Digest) -> String {
     format!("{digest}.rpm")
 }
 
-pub(super) fn install_step(digest: &Digest, staged: &str) -> String {
+/// The install step of `htop` for a staged file of `size` bytes.
+pub(super) fn install_step(digest: &Digest, staged: &str, size: usize) -> String {
     format!(
-        "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"{digest}\"\nsize = 13\nstaged = \"{staged}\"\n"
+        "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"{digest}\"\nsize = {size}\nstaged = \"{staged}\"\n"
     )
+}
+
+/// The bytes of a minimal package file of `name` (a header the reader accepts).
+pub(super) fn rpm_bytes(name: &str) -> Vec<u8> {
+    super::tests_rpm_header::minimal_rpm(name, "3.3.0", "1.fc43", "x86_64")
 }
 
 #[test]
@@ -187,8 +193,9 @@ fn a_staged_link_a_second_hard_link_and_a_folder_open_to_others_are_refused() {
 #[test]
 fn the_command_of_a_step_is_built_from_compiled_words_and_the_copy() {
     let digest = digest_of(b"x");
-    let install = InstallPlan::parse(plan_text(600, &install_step(&digest, "htop.rpm")).as_bytes())
-        .expect("plan");
+    let install =
+        InstallPlan::parse(plan_text(600, &install_step(&digest, "htop.rpm", 13)).as_bytes())
+            .expect("plan");
     let step = &install.steps()[0];
     let line = command_for(step, Some(Path::new("/var/lib/fs/copies/abc.rpm"))).expect("a line");
     let words: Vec<_> = line
@@ -244,27 +251,4 @@ fn a_staged_file_of_another_size_than_the_plan_says_is_refused_and_leaves_no_cop
         );
     }
     assert_eq!(std::fs::read_dir(&into).expect("folder").count(), 0);
-}
-
-#[test]
-fn the_name_query_asks_the_header_of_the_copy_only() {
-    use super::name_query_command;
-    let line = name_query_command(Path::new("/var/lib/fs/copies/abc.rpm")).expect("a line");
-    let words: Vec<_> = line
-        .iter()
-        .map(|w| w.to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(
-        words,
-        [
-            "/usr/bin/rpm",
-            "-qp",
-            "--nomanifest",
-            "--qf",
-            "%{NAME}",
-            "--",
-            "/var/lib/fs/copies/abc.rpm"
-        ]
-    );
-    assert!(name_query_command(Path::new("relative.rpm")).is_none());
 }

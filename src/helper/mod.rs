@@ -19,6 +19,7 @@ mod ledger;
 mod loader;
 mod person;
 mod reason;
+mod rpm_header;
 mod run;
 #[cfg(test)]
 mod tests;
@@ -29,9 +30,11 @@ mod tests_install;
 #[cfg(test)]
 mod tests_person;
 #[cfg(test)]
+mod tests_rpm_header;
+#[cfg(test)]
 mod tests_run;
 
-pub use argv::{DNF5, RPM, command_for, installs_command, name_query_command};
+pub use argv::{DNF5, RPM, command_for, installs_command};
 pub use checks::check_plan;
 pub use copy::{StagedCopy, copy_staged};
 pub use entry::{LoadedPlan, PlanLoader, enter, person_from_env, plan_id_from_args};
@@ -39,6 +42,9 @@ pub use installed::Installed;
 pub use ledger::{Ledger, MAX_LEDGER_ENTRIES};
 pub use loader::{FolderPlanLoader, MAX_PLAN_FILE, Verify};
 pub use person::{open_person_folder, passwd_home, read_person_file};
+pub use rpm_header::{
+    HeaderError, MAX_INDEX_ENTRIES, MAX_STORE_BYTES, RpmIdentity, identity_of_file, read_identity,
+};
 pub use run::{Places, ProcessRunner, Runner, run_plan};
 
 pub use reason::{Reason, Refused};

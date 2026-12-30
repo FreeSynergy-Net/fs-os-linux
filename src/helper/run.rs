@@ -39,16 +39,7 @@ pub trait Runner {
     /// # Errors
     /// `Io` when it could not be started or waited for or ran too long; `Ok(false)` when it ended with a failure.
     fn run(&self, line: &[OsString]) -> Result<bool, Reason>;
-
-    /// Runs `line` and answers what it wrote to standard output (at most [`QUERY_MAX_BYTES`]); a failing command is an error.
-    ///
-    /// # Errors
-    /// `Io` when it could not be started, ran too long, ended with a failure or wrote more than the bound.
-    fn query(&self, line: &[OsString]) -> Result<Vec<u8>, Reason>;
 }
-
-/// The most bytes a query may answer (a package name is short).
-pub const QUERY_MAX_BYTES: usize = 512;
 
 /// The real runner: the program of the line with a CLEARED environment (a fixed `PATH` only), no input, bounded in time and killed when it
 /// runs longer.
@@ -66,49 +57,6 @@ impl ProcessRunner {
 }
 
 impl Runner for ProcessRunner {
-    fn query(&self, line: &[OsString]) -> Result<Vec<u8>, Reason> {
-        use std::io::Read as _;
-        let (program, arguments) = line.split_first().ok_or(Reason::Io)?;
-        let mut child = Command::new(program)
-            .args(arguments)
-            .env_clear()
-            .env("PATH", "/usr/bin:/bin")
-            .env("LANG", "C")
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|_| Reason::Io)?;
-        let pipe = child.stdout.take().ok_or(Reason::Io)?;
-        // one more byte than the bound is read, then the pipe is dropped: a command that keeps writing gets a broken pipe and ends
-        let reader = std::thread::spawn(move || {
-            let mut out = Vec::new();
-            let read = pipe.take(QUERY_MAX_BYTES as u64 + 1).read_to_end(&mut out);
-            (read.is_ok(), out)
-        });
-        let started = Instant::now();
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break status,
-                Ok(None) if started.elapsed() < self.limit => {
-                    std::thread::sleep(Duration::from_millis(50));
-                }
-                _ => {
-                    // too long: the command is killed, which closes the pipe and ends the reader
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    let _ = reader.join();
-                    return Err(Reason::Io);
-                }
-            }
-        };
-        let (read_ok, out) = reader.join().map_err(|_| Reason::Io)?;
-        if !read_ok || !status.success() || out.len() > QUERY_MAX_BYTES {
-            return Err(Reason::Io);
-        }
-        Ok(out)
-    }
-
     fn run(&self, line: &[OsString]) -> Result<bool, Reason> {
         let (program, arguments) = line.split_first().ok_or(Reason::Io)?;
         let mut child = Command::new(program)
