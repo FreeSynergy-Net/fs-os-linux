@@ -14,6 +14,7 @@ mod checks;
 mod copy;
 mod entry;
 mod installed;
+mod installs;
 mod ledger;
 mod loader;
 mod person;
@@ -23,6 +24,8 @@ mod run;
 mod tests;
 #[cfg(test)]
 mod tests_entry;
+#[cfg(test)]
+mod tests_install;
 #[cfg(test)]
 mod tests_person;
 #[cfg(test)]

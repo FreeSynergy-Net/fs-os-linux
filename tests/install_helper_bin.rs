@@ -1,7 +1,7 @@
 //! Rows of the program `fs-install-helper`: with no verifier linked yet it refuses every start with one equal word and a failure exit code,
 //! and it does nothing on the way (a start that is not a plan id never reads anything of a person).
 
-#![cfg(feature = "helper")]
+#![cfg(all(feature = "helper", any(target_os = "linux", target_os = "android")))]
 
 use std::process::Command;
 

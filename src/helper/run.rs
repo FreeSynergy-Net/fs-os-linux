@@ -12,10 +12,8 @@ use std::time::{Duration, Instant};
 use fs_core_os::{InstallPlan, PlanId, PlanStep, UserId};
 use fs_core_time::{BootId, Ticks};
 
-use super::{
-    Installed, Ledger, Reason, check_plan, command_for, copy_staged, installs_command,
-    name_query_command,
-};
+use super::installs::{run_installs, sweep_staged};
+use super::{Installed, Ledger, Reason, check_plan, command_for};
 
 /// The places and users of one run; production values are the constants of the binary, rows use their own folders.
 #[derive(Debug, Clone)]
@@ -218,96 +216,4 @@ fn execute(
         }
     }
     Ok(())
-}
-
-/// Copies every staged file of `steps` (all installs), runs ONE transaction over the copies, removes the copies and records the names.
-fn run_installs(
-    steps: &[PlanStep],
-    places: &Places,
-    runner: &dyn Runner,
-    installed: &Installed,
-) -> Result<(), Reason> {
-    let mut copies: Vec<super::StagedCopy> = Vec::new();
-    for step in steps {
-        let PlanStep::Install {
-            digest,
-            size,
-            staged,
-            ..
-        } = step
-        else {
-            return Err(Reason::BadPlan);
-        };
-        match copy_staged(
-            &places.staging,
-            staged,
-            digest,
-            *size,
-            places.person,
-            &places.copies,
-            places.root,
-        ) {
-            Ok(copy) => copies.push(copy),
-            Err(reason) => {
-                remove_copies(&copies);
-                return Err(reason);
-            }
-        }
-    }
-    // the ledger records the name INSIDE the package, never the name the plan claims: a later `rpm -e` of a recorded name must name what
-    // this plan installed
-    for (step, copy) in steps.iter().zip(&copies) {
-        let PlanStep::Install { name, .. } = step else {
-            continue;
-        };
-        let measured = name_query_command(copy.path())
-            .ok_or(Reason::BadPlan)
-            .and_then(|line| runner.query(&line));
-        let same = measured
-            .as_ref()
-            .is_ok_and(|bytes| bytes.as_slice() == name.to_string().as_bytes());
-        if !same {
-            remove_copies(&copies);
-            return Err(if measured.is_ok() {
-                Reason::BadPlan
-            } else {
-                Reason::Io
-            });
-        }
-    }
-    let paths: Vec<&std::path::Path> = copies.iter().map(super::StagedCopy::path).collect();
-    let Some(line) = installs_command(&paths) else {
-        remove_copies(&copies);
-        return Err(Reason::BadPlan);
-    };
-    let ended = runner.run(&line);
-    remove_copies(&copies);
-    if !ended? {
-        return Err(Reason::StepFailed);
-    }
-    for step in steps {
-        if let PlanStep::Install { name, .. } = step {
-            installed.record(name)?;
-        }
-    }
-    Ok(())
-}
-
-fn remove_copies(copies: &[super::StagedCopy]) {
-    for copy in copies {
-        let _ = std::fs::remove_file(copy.path());
-    }
-}
-
-/// Removes the staged files the plan names from the staging folder of the person (best effort, by name below the opened folder, never
-/// following a link): a plan is consumed once, so what it staged is not left behind.
-fn sweep_staged(plan: &InstallPlan, places: &Places) {
-    let Ok(folder) = super::ledger::open_private_folder(&places.staging, places.person) else {
-        return;
-    };
-    for step in plan.steps() {
-        if let PlanStep::Install { staged, .. } = step {
-            let _ = rustix::fs::unlinkat(&folder, staged.as_str(), rustix::fs::AtFlags::empty());
-        }
-    }
 }
