@@ -22,9 +22,22 @@ struct Recording {
     ledger: std::path::PathBuf,
     claimed_at_run: RefCell<Vec<bool>>,
     outcome: bool,
+    /// What the header of a copy says its name is, by the file stem of the copy (the digest); a copy not listed says `htop`.
+    header_names: RefCell<std::collections::HashMap<String, String>>,
 }
 
 impl Runner for Recording {
+    fn query(&self, line: &[OsString]) -> Result<Vec<u8>, Reason> {
+        let copy = std::path::Path::new(line.last().expect("a copy"));
+        let stem = copy
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or_default()
+            .to_owned();
+        let said = self.header_names.borrow().get(&stem).cloned();
+        Ok(said.unwrap_or_else(|| "htop".to_owned()).into_bytes())
+    }
+
     fn run(&self, line: &[OsString]) -> Result<bool, Reason> {
         self.lines.borrow_mut().push(
             line.iter()
@@ -43,6 +56,7 @@ fn recording(ledger: &Path, outcome: bool) -> Recording {
         ledger: ledger.to_path_buf(),
         claimed_at_run: RefCell::default(),
         outcome,
+        header_names: RefCell::default(),
     }
 }
 
@@ -226,6 +240,7 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
     let places = places(scratch.path());
     ours(&places, "nano");
     let mut steps = Vec::new();
+    let mut header_names = std::collections::HashMap::new();
     for (index, name) in ["fs-filesystem", "fs-module", "fs-program"]
         .into_iter()
         .enumerate()
@@ -233,6 +248,7 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
         // 13 bytes each, so the size of the step fits, and different bytes, so the three copies have three names
         let bytes = format!("package byte{index}");
         let digest = digest_of(bytes.as_bytes());
+        header_names.insert(digest.to_string(), name.to_owned());
         std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
         steps.push(
             install_step(&digest, &staged_name(&digest))
@@ -243,6 +259,7 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
     let text = plan_text(600, &steps.join("\n[[step]]\n"));
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
+    *runner.header_names.borrow_mut() = header_names;
     run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
     let lines = runner.lines.borrow();
     assert_eq!(lines.len(), 2, "one install transaction, one remove");
@@ -315,4 +332,32 @@ fn a_staged_name_that_is_not_the_digest_of_its_bytes_is_refused_before_anything_
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
     run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
+}
+
+#[test]
+fn a_package_whose_header_names_another_package_is_refused_and_nothing_is_recorded() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    let digest = digest_of(b"package bytes");
+    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
+    // the plan claims `htop`; the header of the file says it is `systemd`
+    let text = plan_text(600, &install_step(&digest, &staged_name(&digest)));
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    runner
+        .header_names
+        .borrow_mut()
+        .insert(digest.to_string(), "systemd".to_owned());
+    assert_eq!(
+        run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
+        Err(Reason::BadPlan)
+    );
+    assert!(runner.lines.borrow().is_empty(), "no transaction ran");
+    let installed = Installed::open(&places.installed, places.root).expect("folder");
+    assert!(!installed.contains(&PackageName::parse("htop").expect("name")));
+    assert!(!installed.contains(&PackageName::parse("systemd").expect("name")));
+    assert_eq!(
+        std::fs::read_dir(&places.copies).expect("folder").count(),
+        0
+    );
 }

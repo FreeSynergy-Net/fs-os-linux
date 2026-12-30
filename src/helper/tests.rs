@@ -245,3 +245,26 @@ fn a_staged_file_of_another_size_than_the_plan_says_is_refused_and_leaves_no_cop
     }
     assert_eq!(std::fs::read_dir(&into).expect("folder").count(), 0);
 }
+
+#[test]
+fn the_name_query_asks_the_header_of_the_copy_only() {
+    use super::name_query_command;
+    let line = name_query_command(Path::new("/var/lib/fs/copies/abc.rpm")).expect("a line");
+    let words: Vec<_> = line
+        .iter()
+        .map(|w| w.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "/usr/bin/rpm",
+            "-qp",
+            "--nomanifest",
+            "--qf",
+            "%{NAME}",
+            "--",
+            "/var/lib/fs/copies/abc.rpm"
+        ]
+    );
+    assert!(name_query_command(Path::new("relative.rpm")).is_none());
+}

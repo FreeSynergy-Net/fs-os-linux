@@ -12,7 +12,10 @@ use std::time::{Duration, Instant};
 use fs_core_os::{InstallPlan, PlanId, PlanStep, UserId};
 use fs_core_time::{BootId, Ticks};
 
-use super::{Installed, Ledger, Reason, check_plan, command_for, copy_staged, installs_command};
+use super::{
+    Installed, Ledger, Reason, check_plan, command_for, copy_staged, installs_command,
+    name_query_command,
+};
 
 /// The places and users of one run; production values are the constants of the binary, rows use their own folders.
 #[derive(Debug, Clone)]
@@ -38,7 +41,16 @@ pub trait Runner {
     /// # Errors
     /// `Io` when it could not be started or waited for or ran too long; `Ok(false)` when it ended with a failure.
     fn run(&self, line: &[OsString]) -> Result<bool, Reason>;
+
+    /// Runs `line` and answers what it wrote to standard output (at most [`QUERY_MAX_BYTES`]); a failing command is an error.
+    ///
+    /// # Errors
+    /// `Io` when it could not be started, ran too long, ended with a failure or wrote more than the bound.
+    fn query(&self, line: &[OsString]) -> Result<Vec<u8>, Reason>;
 }
+
+/// The most bytes a query may answer (a package name is short).
+pub const QUERY_MAX_BYTES: usize = 512;
 
 /// The real runner: the program of the line with a CLEARED environment (a fixed `PATH` only), no input, bounded in time and killed when it
 /// runs longer.
@@ -56,6 +68,31 @@ impl ProcessRunner {
 }
 
 impl Runner for ProcessRunner {
+    fn query(&self, line: &[OsString]) -> Result<Vec<u8>, Reason> {
+        use std::io::Read as _;
+        let (program, arguments) = line.split_first().ok_or(Reason::Io)?;
+        let mut child = Command::new(program)
+            .args(arguments)
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("LANG", "C")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| Reason::Io)?;
+        let mut out = Vec::new();
+        let read = child
+            .stdout
+            .take()
+            .map(|pipe| pipe.take(QUERY_MAX_BYTES as u64 + 1).read_to_end(&mut out));
+        let status = child.wait().map_err(|_| Reason::Io)?;
+        if !matches!(read, Some(Ok(_))) || !status.success() || out.len() > QUERY_MAX_BYTES {
+            return Err(Reason::Io);
+        }
+        Ok(out)
+    }
+
     fn run(&self, line: &[OsString]) -> Result<bool, Reason> {
         let (program, arguments) = line.split_first().ok_or(Reason::Io)?;
         let mut child = Command::new(program)
@@ -197,6 +234,27 @@ fn run_installs(
                 remove_copies(&copies);
                 return Err(reason);
             }
+        }
+    }
+    // the ledger records the name INSIDE the package, never the name the plan claims: a later `rpm -e` of a recorded name must name what
+    // this plan installed
+    for (step, copy) in steps.iter().zip(&copies) {
+        let PlanStep::Install { name, .. } = step else {
+            continue;
+        };
+        let measured = name_query_command(copy.path())
+            .ok_or(Reason::BadPlan)
+            .and_then(|line| runner.query(&line));
+        let same = measured
+            .as_ref()
+            .is_ok_and(|bytes| bytes.as_slice() == name.to_string().as_bytes());
+        if !same {
+            remove_copies(&copies);
+            return Err(if measured.is_ok() {
+                Reason::BadPlan
+            } else {
+                Reason::Io
+            });
         }
     }
     let paths: Vec<&std::path::Path> = copies.iter().map(super::StagedCopy::path).collect();
