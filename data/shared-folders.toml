@@ -1,5 +1,5 @@
 # The folders FreeSynergy shares on a Linux system: the ONE list. `LinuxPlaces` answers its anchors from these paths, and the package
-# `freesynergy-filesystem` (an empty noarch rpm that only owns these folders, so `rpm -qf` names an owner for each) is made from this file
+# `fs-filesystem` (an empty noarch rpm that only owns these folders, so `rpm -qf` names an owner for each) is made from this file
 # by the release of this repo. Parent folders come first. Never a second list in another repo.
 [[folder]]
 path = "/usr/libexec/freesynergy"
