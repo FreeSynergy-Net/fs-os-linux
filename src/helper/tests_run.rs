@@ -9,7 +9,7 @@ use std::time::Duration;
 use fs_core_os::PlanId;
 use fs_core_time::{BootId, Ticks};
 
-use super::tests::{REMOVE, digest_of, install_step, me, plan_text, private_folder};
+use super::tests::{REMOVE, digest_of, install_step, me, plan_text, private_folder, staged_name};
 use super::{Installed, Reason};
 use fs_core_value::{CheckedName as _, PackageName};
 use std::ffi::OsString;
@@ -100,8 +100,9 @@ fn the_nonce_is_claimed_before_the_first_command_and_a_replay_runs_nothing() {
 fn an_install_hands_the_tool_the_copy_and_removes_it_after() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
-    std::fs::write(places.staging.join("htop.rpm"), b"package bytes").expect("staged");
-    let text = plan_text(600, &install_step(&digest_of(b"package bytes"), "htop.rpm"));
+    let digest = digest_of(b"package bytes");
+    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
+    let text = plan_text(600, &install_step(&digest, &staged_name(&digest)));
     let id = PlanId::of_plan(text.as_bytes());
     let runner = recording(&places.ledger, true);
     run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
@@ -115,6 +116,10 @@ fn an_install_hands_the_tool_the_copy_and_removes_it_after() {
     assert_eq!(
         std::fs::read_dir(&places.copies).expect("folder").count(),
         0
+    );
+    assert!(
+        !places.staging.join(staged_name(&digest)).exists(),
+        "the staged file is consumed with its plan"
     );
 }
 
@@ -199,8 +204,9 @@ fn a_remove_of_a_package_no_plan_installed_is_refused_before_anything_is_claimed
 fn an_install_makes_its_package_removable_and_a_remove_makes_it_not_ours_again() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
-    std::fs::write(places.staging.join("htop.rpm"), b"package bytes").expect("staged");
-    let install = plan_text(600, &install_step(&digest_of(b"package bytes"), "htop.rpm"));
+    let digest = digest_of(b"package bytes");
+    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
+    let install = plan_text(600, &install_step(&digest, &staged_name(&digest)));
     let id = PlanId::of_plan(install.as_bytes());
     let runner = recording(&places.ledger, true);
     run_plan(install.as_bytes(), &id, &boot(), now(), &places, &runner).expect("install");
@@ -226,9 +232,10 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
     {
         // 13 bytes each, so the size of the step fits, and different bytes, so the three copies have three names
         let bytes = format!("package byte{index}");
-        std::fs::write(places.staging.join(format!("{name}.rpm")), &bytes).expect("staged");
+        let digest = digest_of(bytes.as_bytes());
+        std::fs::write(places.staging.join(staged_name(&digest)), &bytes).expect("staged");
         steps.push(
-            install_step(&digest_of(bytes.as_bytes()), &format!("{name}.rpm"))
+            install_step(&digest, &staged_name(&digest))
                 .replace("\"htop\"", &format!("\"{name}\"")),
         );
     }
@@ -263,12 +270,12 @@ fn the_installs_of_a_plan_are_one_transaction_and_a_remove_after_them_is_its_own
 fn a_copy_that_fails_leaves_no_copy_and_runs_no_command() {
     let scratch = tempfile::tempdir().expect("scratch");
     let places = places(scratch.path());
-    std::fs::write(places.staging.join("one.rpm"), b"package bytes").expect("staged");
+    let (one, two) = (digest_of(b"package byte1"), digest_of(b"package byte2"));
+    std::fs::write(places.staging.join(staged_name(&one)), b"package byte1").expect("staged");
     // the second staged file is missing
-    let digest = digest_of(b"package bytes");
     let steps = [
-        install_step(&digest, "one.rpm"),
-        install_step(&digest, "two.rpm").replace("\"htop\"", "\"other\""),
+        install_step(&one, &staged_name(&one)),
+        install_step(&two, &staged_name(&two)).replace("\"htop\"", "\"other\""),
     ];
     let text = plan_text(600, &steps.join("\n[[step]]\n"));
     let id = PlanId::of_plan(text.as_bytes());
@@ -279,4 +286,33 @@ fn a_copy_that_fails_leaves_no_copy_and_runs_no_command() {
         std::fs::read_dir(&places.copies).expect("folder").count(),
         0
     );
+}
+
+#[test]
+fn a_staged_name_that_is_not_the_digest_of_its_bytes_is_refused_before_anything_runs() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let places = places(scratch.path());
+    let digest = digest_of(b"package bytes");
+    for name in ["htop.rpm", "../x.rpm", "-x.rpm"] {
+        std::fs::write(places.staging.join("htop.rpm"), b"package bytes").expect("staged");
+        let text = plan_text(600, &install_step(&digest, name));
+        let Ok(plan) = fs_core_os::InstallPlan::parse(text.as_bytes()) else {
+            continue; // a name the plan parser itself refuses
+        };
+        let _ = plan;
+        let id = PlanId::of_plan(text.as_bytes());
+        let runner = recording(&places.ledger, true);
+        assert_eq!(
+            run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner),
+            Err(Reason::BadPlan),
+            "{name}"
+        );
+        assert!(runner.lines.borrow().is_empty());
+    }
+    // the right name is accepted
+    std::fs::write(places.staging.join(staged_name(&digest)), b"package bytes").expect("staged");
+    let text = plan_text(600, &install_step(&digest, &staged_name(&digest)));
+    let id = PlanId::of_plan(text.as_bytes());
+    let runner = recording(&places.ledger, true);
+    run_plan(text.as_bytes(), &id, &boot(), now(), &places, &runner).expect("a run");
 }

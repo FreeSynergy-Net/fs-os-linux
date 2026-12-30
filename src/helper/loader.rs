@@ -73,4 +73,20 @@ impl<V: Verify> PlanLoader for FolderPlanLoader<V> {
         let bytes = self.verifier.verify(id, &plan, &signature)?;
         Ok(LoadedPlan { bytes })
     }
+
+    fn consume(&self, id: &PlanId, person: u32) {
+        let uid = person.to_string();
+        let Ok(folder) = open_person_folder(&self.runtime, &[uid.as_str(), "fs-install"], person)
+        else {
+            return;
+        };
+        let name = id.to_hex();
+        for suffix in ["plan", "sig"] {
+            let _ = rustix::fs::unlinkat(
+                &folder,
+                format!("{name}.{suffix}"),
+                rustix::fs::AtFlags::empty(),
+            );
+        }
+    }
 }

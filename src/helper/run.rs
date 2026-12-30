@@ -106,6 +106,27 @@ pub fn run_plan(
     if places.person == 0 || plan.user() != &UserId::from_unix_uid(places.person) {
         return Err(Reason::OtherUser);
     }
+    // a staged file is named by the digest of its bytes and `.rpm`, nothing else (the convention of the installer that stages it)
+    for step in plan.steps() {
+        if let PlanStep::Install { digest, staged, .. } = step
+            && staged.as_str() != format!("{digest}.rpm")
+        {
+            return Err(Reason::BadPlan);
+        }
+    }
+    // after the plan is verified, parsed and is the person's own, its staged files are consumed whatever the run ends with
+    let outcome = execute(&plan, now, places, runner);
+    sweep_staged(&plan, places);
+    outcome
+}
+
+/// Everything after the checks that need no file: the names of the removes, the nonce, the transactions.
+fn execute(
+    plan: &InstallPlan,
+    now: Ticks,
+    places: &Places,
+    runner: &dyn Runner,
+) -> Result<(), Reason> {
     let installed = Installed::open(&places.installed, places.root)?;
     for step in plan.steps() {
         if let PlanStep::Remove { name, .. } = step
@@ -199,5 +220,18 @@ fn run_installs(
 fn remove_copies(copies: &[super::StagedCopy]) {
     for copy in copies {
         let _ = std::fs::remove_file(copy.path());
+    }
+}
+
+/// Removes the staged files the plan names from the staging folder of the person (best effort, by name below the opened folder, never
+/// following a link): a plan is consumed once, so what it staged is not left behind.
+fn sweep_staged(plan: &InstallPlan, places: &Places) {
+    let Ok(folder) = super::ledger::open_private_folder(&places.staging, places.person) else {
+        return;
+    };
+    for step in plan.steps() {
+        if let PlanStep::Install { staged, .. } = step {
+            let _ = rustix::fs::unlinkat(&folder, staged.as_str(), rustix::fs::AtFlags::empty());
+        }
     }
 }

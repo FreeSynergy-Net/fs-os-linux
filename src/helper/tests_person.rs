@@ -169,4 +169,13 @@ fn the_plan_is_judged_as_raw_bytes_before_anything_reads_it() {
         loader.load(&id, me().wrapping_add(1)).err(),
         Some(Reason::FolderNotPrivate)
     );
+    // the plan is consumed: its two files go, nothing else of the folder
+    std::fs::write(plan_dir.join("other.plan"), b"another plan").expect("other");
+    loader.consume(&id, me());
+    assert!(!plan_dir.join(format!("{}.plan", id.to_hex())).exists());
+    assert!(!plan_dir.join(format!("{}.sig", id.to_hex())).exists());
+    assert!(plan_dir.join("other.plan").exists());
+    // consuming again, or for another person, changes nothing and does not fail
+    loader.consume(&id, me());
+    loader.consume(&id, me().wrapping_add(1));
 }

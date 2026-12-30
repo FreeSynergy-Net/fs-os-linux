@@ -27,6 +27,9 @@ pub trait PlanLoader {
     /// # Errors
     /// Any `Reason` (usually `IdDiffers` or `Io`); the entry gives the same answer outward for all of them.
     fn load(&self, id: &PlanId, person: u32) -> Result<LoadedPlan, Reason>;
+
+    /// The plan is consumed (the run ended well or was refused): the files it was read from go. Best effort; the default removes nothing.
+    fn consume(&self, _id: &PlanId, _person: u32) {}
 }
 
 /// The plan id the process was started with: exactly ONE argument after the program name, exactly 64 lower-case hex digits.
@@ -80,5 +83,7 @@ pub fn enter(
         person,
         ..places.clone()
     };
-    run_plan(&verified.bytes, &id, boot, now, &places, runner)
+    let outcome = run_plan(&verified.bytes, &id, boot, now, &places, runner);
+    loader.consume(&id, person);
+    outcome
 }

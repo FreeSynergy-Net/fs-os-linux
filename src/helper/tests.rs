@@ -37,6 +37,11 @@ pub(super) fn plan_text(expires: u64, step: &str) -> String {
 
 pub(super) const REMOVE: &str = "kind = \"remove\"\nsystem = \"rpm\"\nname = \"nano\"\n";
 
+/// The name a staged file has: the digest of its bytes and `.rpm`, nothing else.
+pub(super) fn staged_name(digest: &Digest) -> String {
+    format!("{digest}.rpm")
+}
+
 pub(super) fn install_step(digest: &Digest, staged: &str) -> String {
     format!(
         "kind = \"install\"\nsystem = \"rpm\"\nname = \"htop\"\nversion = \"3.3.0\"\ndigest = \"{digest}\"\nsize = 13\nstaged = \"{staged}\"\n"
