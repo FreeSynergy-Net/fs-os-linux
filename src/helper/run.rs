@@ -81,13 +81,31 @@ impl Runner for ProcessRunner {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|_| Reason::Io)?;
-        let mut out = Vec::new();
-        let read = child
-            .stdout
-            .take()
-            .map(|pipe| pipe.take(QUERY_MAX_BYTES as u64 + 1).read_to_end(&mut out));
-        let status = child.wait().map_err(|_| Reason::Io)?;
-        if !matches!(read, Some(Ok(_))) || !status.success() || out.len() > QUERY_MAX_BYTES {
+        let pipe = child.stdout.take().ok_or(Reason::Io)?;
+        // one more byte than the bound is read, then the pipe is dropped: a command that keeps writing gets a broken pipe and ends
+        let reader = std::thread::spawn(move || {
+            let mut out = Vec::new();
+            let read = pipe.take(QUERY_MAX_BYTES as u64 + 1).read_to_end(&mut out);
+            (read.is_ok(), out)
+        });
+        let started = Instant::now();
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) if started.elapsed() < self.limit => {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                _ => {
+                    // too long: the command is killed, which closes the pipe and ends the reader
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = reader.join();
+                    return Err(Reason::Io);
+                }
+            }
+        };
+        let (read_ok, out) = reader.join().map_err(|_| Reason::Io)?;
+        if !read_ok || !status.success() || out.len() > QUERY_MAX_BYTES {
             return Err(Reason::Io);
         }
         Ok(out)

@@ -361,3 +361,31 @@ fn a_package_whose_header_names_another_package_is_refused_and_nothing_is_record
         0
     );
 }
+
+#[test]
+fn a_query_that_writes_too_much_or_runs_too_long_is_an_error_not_a_hang() {
+    use super::ProcessRunner;
+    let runner = ProcessRunner::new(Duration::from_secs(5));
+    let line = |words: &[&str]| words.iter().map(OsString::from).collect::<Vec<_>>();
+    // a short answer comes back whole
+    assert_eq!(
+        runner
+            .query(&line(&["/usr/bin/printf", "htop"]))
+            .expect("an answer"),
+        b"htop"
+    );
+    // a command that keeps writing is cut at the bound and ended by the broken pipe
+    assert_eq!(
+        runner.query(&line(&["/usr/bin/yes"])),
+        Err(Reason::Io),
+        "more than the bound"
+    );
+    // a failing command is an error
+    assert_eq!(runner.query(&line(&["/usr/bin/false"])), Err(Reason::Io));
+    // one that runs past the limit is killed
+    let slow = ProcessRunner::new(Duration::from_millis(300));
+    assert_eq!(
+        slow.query(&line(&["/usr/bin/sleep", "30"])),
+        Err(Reason::Io)
+    );
+}
