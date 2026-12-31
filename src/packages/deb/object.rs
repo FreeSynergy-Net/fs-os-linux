@@ -1,26 +1,21 @@
 //! The system `deb`: the lines for `dpkg` and `apt-get`.
 //!
-//! Pattern: Strategy - [`Deb`] is a kind of `PackageSystem`; the rules around it (the file is what was asked, it must have arrived,
-//! put back what was switched) are `Native`'s of the system crate.
+//! Pattern: Strategy - [`Deb`] is a kind of `PackageSystem`; the rules around it (the file is what was asked, the way back) are
+//! `Native`'s of the contract crate.
 //!
-//! Elevation: the ONE elevated command of a write step is `apt-get`, built from the tool the system crate proves (`tool::prove`) and typed
-//! arguments (reviewed flags, `--`, files of the private place or a package name), run through the `RootRun` the step received: the
-//! person is asked every time, and nothing else here can run as root.
+//! Write steps: none in the first tag. A `deb` install or remove is refused (`PlanSystem` has no `deb`: the helper verifies no signature of
+//! a deb at root); the reads (state, origin, list) are as before. Nothing here can run as root.
 
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use fs_core_os::{
-    Anchor, Argument, OsRefusal as Refusal, PackageSystem, PackageSystemName, Prepared, Presence,
-    PrivatePath, RootRun, Together, TrustedProgramPart, TrustedTool,
+    OsRefusal as Refusal, PackageSystem, PackageSystemName, PlanStep, Prepared, Presence,
 };
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Commander, Ended, PrivateFile, SystemCommander};
 
 use crate::packages::deb::waiting::Waiting;
-use crate::packages::deb::{flags, tool};
 
 pub(crate) fn failed(detail: &str) -> Refusal {
     Refusal::failed(detail)
@@ -32,17 +27,10 @@ pub(crate) const READ: &str = "/usr/bin/dpkg-deb";
 
 /// The `deb` system: how `dpkg` and `apt-get` are spoken to.
 ///
-/// `apt-get` works on the system; there is no tree of our own. Going back to an older version is the person's decision and is
-/// never done silently. A running `apt-get` cannot be cancelled. The caller holds the package lock: two writes for one package at
-/// the same time are not guarded here.
+/// There is no tree of our own. The caller holds the package lock: two writes for one package at the same time are not guarded here.
 pub struct Deb {
     dir: PathBuf,
-    /// Proves the program that is elevated (`apt-get`) before every root run.
-    tools: Arc<dyn TrustedProgramPart + Send + Sync>,
     pub(crate) commander: Box<dyn Commander>,
-    /// A tool made up for the tests (the system crate proves a real file; a test has none): never set in a release.
-    #[cfg(all(test, fs_os_fake))]
-    pub(crate) made_up_tool: Option<PathBuf>,
 }
 
 impl std::fmt::Debug for Deb {
@@ -54,61 +42,21 @@ impl std::fmt::Debug for Deb {
 }
 
 impl Deb {
-    /// The system. `dir` is a private folder for the file handed to `apt-get`; the tool that is elevated is proved on every run.
+    /// The system. `dir` is a private folder for the file `dpkg-deb` reads.
     #[must_use]
-    pub fn new(dir: &Path, tools: Arc<dyn TrustedProgramPart + Send + Sync>) -> Self {
-        Self::with_commander(dir, tools, Box::new(SystemCommander))
+    pub fn new(dir: &Path) -> Self {
+        Self::with_commander(dir, Box::new(SystemCommander))
     }
 
-    pub(crate) fn with_commander(
-        dir: &Path,
-        tools: Arc<dyn TrustedProgramPart + Send + Sync>,
-        commander: Box<dyn Commander>,
-    ) -> Self {
+    pub(crate) fn with_commander(dir: &Path, commander: Box<dyn Commander>) -> Self {
         Self {
-            tools,
             dir: std::path::absolute(dir).unwrap_or_else(|_| dir.to_owned()),
             commander,
-            #[cfg(all(test, fs_os_fake))]
-            made_up_tool: None,
         }
-    }
-
-    // `self` carries the made-up tool of a test only
-    #[cfg_attr(not(test), allow(clippy::unused_self))]
-    fn apt_tool(&self) -> Result<TrustedTool, Refusal> {
-        #[cfg(all(test, fs_os_fake))]
-        if let Some(path) = &self.made_up_tool {
-            return Ok(TrustedTool::made_up_for_kit(path));
-        }
-        tool::prove(self.tools.as_ref())
     }
 
     pub(crate) fn ask(&self, program: &str, args: &[&str]) -> Result<Ended, Refusal> {
         self.commander.run(program, args).map_err(|e| failed(&e.0))
-    }
-
-    /// The arguments of ONE install of `files`: the reviewed flags, `--`, then each file, which must be a regular file of the private place.
-    pub(crate) fn install_arguments(&self, files: &[&Path]) -> Result<Vec<Argument>, Refusal> {
-        let place = Anchor::new(&self.dir).map_err(|e| Refusal::forbidden(&e.to_string()))?;
-        let mut arguments = flags::before_positionals(&flags::INSTALL);
-        for file in files {
-            arguments.push(Argument::File(PrivatePath::new(&place, file)?));
-        }
-        Ok(arguments)
-    }
-
-    /// ONE run of `apt-get` for all `files`: one transaction of the system, one confirmation.
-    pub(crate) fn install_files(&self, files: &[&Path], root: RootRun<'_>) -> Result<(), Refusal> {
-        let arguments = self.install_arguments(files)?;
-        tool::run(self.apt_tool()?, arguments, root)
-    }
-
-    /// The arguments of the removal of `name`: the reviewed flags, `--`, the name (a plain name, never a file).
-    pub(crate) fn remove_arguments(name: &PackageName) -> Vec<Argument> {
-        let mut arguments = flags::before_positionals(&flags::REMOVE);
-        arguments.push(Argument::Package(name.clone()));
-        arguments
     }
 
     /// The version of the installed deb called `name` (upstream part, without the `-1` revision; `0.1.0~rc.6` is read as
@@ -129,13 +77,6 @@ impl Deb {
         let ended = self.ask(DPKG, &["-S", path.to_str()?]).ok()?;
         let text = ended.out.trim();
         (ended.code == Some(0) && !text.is_empty()).then(|| text.to_owned())
-    }
-}
-
-impl Together for Deb {
-    fn install(&self, files: &[&OsStr], root: RootRun<'_>) -> Result<(), Refusal> {
-        let files: Vec<&Path> = files.iter().copied().map(Path::new).collect();
-        self.install_files(&files, root)
     }
 }
 
@@ -191,12 +132,6 @@ impl PackageSystem for Deb {
         Ok(Box::new(Waiting::new(self, file)))
     }
 
-    /// Only a name that is installed exactly so comes here (`apt-get` would read an unknown name with a `.` as a pattern
-    /// and remove everything that matches).
-    fn together(&self) -> Option<&dyn Together> {
-        Some(self)
-    }
-
     fn reach(&self) -> fs_core_os::Reach {
         Self::list_reach()
     }
@@ -205,7 +140,16 @@ impl PackageSystem for Deb {
         self.installed_list()
     }
 
-    fn remove(&self, name: &PackageName, root: RootRun<'_>) -> Result<(), Refusal> {
-        tool::run(self.apt_tool()?, Self::remove_arguments(name), root)
+    /// A deb step is not in the plan grammar of the first tag (`PlanSystem` knows `rpm` only): it is refused, never built.
+    fn remove(&self, _name: &PackageName) -> Result<PlanStep, Refusal> {
+        Err(not_in_the_plan())
     }
+}
+
+/// The refusal of every write step of `deb`: the helper verifies no signature of a deb at root, so a deb step comes later with its own rows.
+pub(crate) fn not_in_the_plan() -> Refusal {
+    Refusal::unsupported(
+        "package.write",
+        "deb is not in the install plan of the first tag",
+    )
 }

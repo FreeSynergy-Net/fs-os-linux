@@ -1,20 +1,16 @@
 //! Pattern: Strategy - the `rpm` package system ([`Rpm`]): the lines for `rpm` and `dnf`, kept in one object that IS a
-//! `fs_core_os::PackageSystem` (the trait is in `system.rs`, the root runs of `dnf` in `dnf.rs`).
+//! `fs_core_os::PackageSystem` (the trait is in `system.rs`, the key check and the exit codes in `dnf.rs`).
 //!
 //! Every package name and path handed to `rpm` comes after `--`, so no name or path is ever read as an option.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-use fs_core_os::{Fingerprint, OsRefusal, PackageSystemName, RepoId, TrustedProgramPart};
+use fs_core_os::{Fingerprint, OsRefusal, PackageSystemName};
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
 use fs_lib_system_program::{Commander, Ended, SystemCommander};
 
 pub(crate) const RPM: &str = "/usr/bin/rpm";
-/// The REAL file of `dnf` (`/usr/bin/dnf` is a link to it, and the proof of a system tool refuses links): on the closed list of the
-/// elevatable tools of this family (`crate::tools::elevatable`).
-pub(crate) const DNF: &str = "/usr/bin/dnf5";
 pub(crate) const RPMKEYS: &str = "/usr/bin/rpmkeys";
 
 /// Name and version, one package per line; asked of the system and of a file in the same words.
@@ -25,22 +21,15 @@ const LOCKS: [&str; 2] = ["/usr/lib/sysimage/rpm/.rpm.lock", "/var/lib/rpm/.rpm.
 
 /// The `rpm` package system of this machine.
 ///
-/// `dnf` works in one transaction on the system; there is no tree of our own. Going back to an older version is the
-/// person's decision (`dnf downgrade`), it is never done silently. A running `dnf` cannot be cancelled. The rules around it
-/// (the file is what the command named, the way back, a commit) are `fs_core_os::Native`'s; the one elevated command of a
-/// write step runs through the `RootRun` the rules hand in, so this object never holds a right of its own.
+/// This object asks `rpm` as the person and answers typed plan steps (`PlanStep::Install`, `PlanStep::Remove`); the `dnf` run, with its
+/// compiled words and `gpgcheck` on, lives only in the install helper. The rules around it (the file is what the command named, the way
+/// back, a commit) are `fs_core_os::Native`'s, so this object never holds a right of its own.
 ///
 /// The caller holds the package lock: two writes for one package at the same time are not guarded here.
 pub struct Rpm {
     name: PackageSystemName,
     dir: PathBuf,
-    /// Proves the program that is elevated (`dnf`) as a system tool before every root run.
-    pub(crate) tools: Arc<dyn TrustedProgramPart + Send + Sync>,
-    pub(crate) dnf: PathBuf,
-    /// `Some`: every install run is sealed - no weak dependencies, and these repositories are off for it. Each id is a word compiled
-    /// into the caller (`&'static str`, checked as a `RepoId` when it is handed in): an elevated run takes no run-time text.
-    pub(crate) sealed: Option<Vec<&'static str>>,
-    /// `Some`: a sealed run starts only when the rpm db already trusts this key (it is never imported by a run).
+    /// `Some`: an install step is built only when the rpm db already trusts this key (it is never imported by a run).
     pub(crate) trusted: Option<Fingerprint>,
     /// Where the system lists the locks it holds (`/proc/locks`) and the lock files of `rpm`; a test gives its own.
     pub(crate) locks: PathBuf,
@@ -48,20 +37,6 @@ pub struct Rpm {
     pub(crate) commander: Box<dyn Commander>,
     /// The digest of every file this object wrote for `dnf`, by path: read again before the file is asked and before it is installed.
     pub(crate) prepared: crate::packages::rpm::prepared::Prepared,
-    /// A tool made up for the tests (the kernel proves a real file; a test has none): never set in a release.
-    #[cfg(all(test, fs_os_fake))]
-    pub(crate) made_up_tool: Option<PathBuf>,
-}
-
-/// The ids of `off`, each checked as a plain repository id: none can be read as an option of `dnf`.
-fn checked_ids(off: &[&'static str]) -> Result<Vec<&'static str>, OsRefusal> {
-    off.iter()
-        .map(|id| {
-            RepoId::parse(id)
-                .map(|_| *id)
-                .ok_or_else(|| OsRefusal::forbidden("repository-id-not-plain"))
-        })
-        .collect()
 }
 
 impl std::fmt::Debug for Rpm {
@@ -73,80 +48,34 @@ impl std::fmt::Debug for Rpm {
 }
 
 impl Rpm {
-    /// The object of this system whose install runs are sealed (there is no unsealed constructor outside the tests): `dir` is a
-    /// private folder for the file handed to `dnf`; `tools` proves `dnf` before it is elevated; `dnf` takes no weak dependencies, and the
-    /// repositories of `off` (those of them this system has) are switched off for that one run. What the files need
-    /// must then be among the files, installed already, or in another repository; else `dnf` fails and nothing
-    /// changes. The ids are words compiled into the caller: an elevated run takes no run-time text.
-    ///
-    /// # Errors
-    /// `Forbidden`: an id of `off` is not a plain repository id (`RepoId::parse`), so it could be read as an option.
-    pub fn sealed(
-        dir: &Path,
-        tools: Arc<dyn TrustedProgramPart + Send + Sync>,
-        off: &[&'static str],
-    ) -> Result<Self, OsRefusal> {
-        let off = checked_ids(off)?;
-        Ok(Self::with_commander(dir, tools, Box::new(SystemCommander)).sealing(off))
+    /// The object of this system: `dir` is a private folder for the file `rpm` reads (a file that waits for its plan step). It answers
+    /// plan steps and starts no root command.
+    #[must_use]
+    pub fn new(dir: &Path) -> Self {
+        Self::with_commander(dir, Box::new(SystemCommander))
     }
 
-    /// [`Rpm::sealed`] that also starts a run only while the rpm db already trusts `key` (`key-missing` otherwise). No run ever
-    /// imports a key: with an empty `gpgkey` list for every repository `-y` only confirms the transaction.
-    ///
-    /// # Errors
-    /// As [`Rpm::sealed`].
-    pub fn sealed_trusting(
-        dir: &Path,
-        tools: Arc<dyn TrustedProgramPart + Send + Sync>,
-        off: &[&'static str],
-        key: Fingerprint,
-    ) -> Result<Self, OsRefusal> {
-        Ok(Self::sealed(dir, tools, off)?.trusting(key))
+    /// [`Rpm::new`] that builds an install step only while the rpm db already trusts `key` (`key-missing` otherwise). No step ever
+    /// imports a key: the helper runs `dnf` with an empty `gpgkey` list for every repository and `gpgcheck` on.
+    #[must_use]
+    pub fn trusting(dir: &Path, key: Fingerprint) -> Self {
+        Self::new(dir).with_key(key)
     }
 
-    pub(crate) fn with_commander(
-        dir: &Path,
-        tools: Arc<dyn TrustedProgramPart + Send + Sync>,
-        commander: Box<dyn Commander>,
-    ) -> Self {
+    pub(crate) fn with_commander(dir: &Path, commander: Box<dyn Commander>) -> Self {
         Self {
             name: PackageSystemName::parse("rpm").expect("rpm is a plain name"),
             dir: dir.to_owned(),
-            tools,
-            dnf: PathBuf::from(DNF),
-            sealed: None,
             trusted: None,
             locks: PathBuf::from("/proc/locks"),
             lock_files: LOCKS.iter().map(PathBuf::from).collect(),
             commander,
             prepared: crate::packages::rpm::prepared::Prepared::default(),
-            #[cfg(all(test, fs_os_fake))]
-            made_up_tool: None,
         }
     }
 
-    pub(crate) fn sealing(mut self, repos: Vec<&'static str>) -> Self {
-        self.sealed = Some(repos);
-        self
-    }
-
-    pub(crate) fn trusting(mut self, key: Fingerprint) -> Self {
+    pub(crate) fn with_key(mut self, key: Fingerprint) -> Self {
         self.trusted = Some(key);
-        self
-    }
-
-    /// The tool `dnf` is elevated from, proved by the tools like the real one (a test names a path the proof refuses).
-    #[cfg(all(test, fs_os_fake))]
-    pub(crate) fn at_tool(mut self, dnf: PathBuf) -> Self {
-        self.dnf = dnf;
-        self.made_up_tool = None;
-        self
-    }
-
-    /// The private folder, as a test builds it.
-    #[cfg(all(test, fs_os_fake))]
-    pub(crate) fn in_folder(mut self, dir: &Path) -> Self {
-        dir.clone_into(&mut self.dir);
         self
     }
 

@@ -1,12 +1,11 @@
 //! Pattern: Strategy - the format `rpm` as a `fs_core_os::PackageSystem`: what is installed, where a package came from, the file
-//! that waits for `dnf`, the removal, whether `rpm` is at work. The batch question answers with a constant number of `rpm` calls.
+//! that waits for its plan step, the removal step, whether `rpm` is at work. The batch question answers with a constant number of `rpm` calls.
 
-use std::ffi::OsStr;
 use std::path::Path;
 
 use fs_core_os::{
-    Fact, InstalledList, Launch, Origin, OsRefusal, PackageSystem, PackageSystemName, PackageWork,
-    Prepared, Presence, Reach, RootRun, Together,
+    Fact, InstalledList, Launch, Order, Origin, OsRefusal, PackageSystem, PackageSystemName,
+    PackageWork, PlanStep, PlanSystem, Prepared, Presence, Reach,
 };
 use fs_core_value::CheckedName as _;
 use fs_core_value::{PackageName, Version};
@@ -32,13 +31,6 @@ impl Rpm {
     }
 }
 
-impl Together for Rpm {
-    fn install(&self, files: &[&OsStr], root: RootRun<'_>) -> Result<(), OsRefusal> {
-        let files: Vec<&Path> = files.iter().map(Path::new).collect();
-        self.install_files(&files, root)
-    }
-}
-
 impl PackageSystem for Rpm {
     fn name(&self) -> &PackageSystemName {
         self.name_of_system()
@@ -58,10 +50,6 @@ impl PackageSystem for Rpm {
             .map_err(|e| OsRefusal::failed(&e.to_string()))?;
         self.prepared.remember(file.path(), bytes);
         Ok(Box::new(Waiting { of: self, file }))
-    }
-
-    fn together(&self) -> Option<&dyn Together> {
-        Some(self)
     }
 
     fn at_work(&self) -> PackageWork {
@@ -115,8 +103,12 @@ impl PackageSystem for Rpm {
         self.installed_list()
     }
 
-    fn remove(&self, name: &PackageName, root: RootRun<'_>) -> Result<(), OsRefusal> {
-        self.remove_package(name, root)
+    /// The remove step of `name`; the helper removes it only when a plan of its own installed it.
+    fn remove(&self, name: &PackageName) -> Result<PlanStep, OsRefusal> {
+        Ok(PlanStep::Remove {
+            system: PlanSystem::Rpm,
+            name: name.clone(),
+        })
     }
 }
 
@@ -166,13 +158,12 @@ impl Prepared for Waiting<'_> {
         }
     }
 
-    /// A local rpm needs no fresh repository metadata (measured 2026-11-08: a refresh of all repositories is what makes
-    /// `dnf install` slow); dnf still downloads metadata when there is none.
-    fn install(&self, root: RootRun<'_>) -> Result<(), OsRefusal> {
-        self.of.install_files(&[self.file.path()], root)
-    }
-
-    fn operand(&self) -> Option<&OsStr> {
-        Some(self.file.path().as_os_str())
+    /// The install step of the file: the file is the one whose facts were read (same bytes, by digest), the pinned key is in the rpm
+    /// db, and the step names the staged bytes of the order by digest and size. Nothing runs; a local rpm needs no fresh repository
+    /// metadata, which the helper's command line says.
+    fn install(&self, order: &Order<'_>) -> Result<PlanStep, OsRefusal> {
+        self.of.prepared.unchanged(self.file.path())?;
+        self.of.key_present()?;
+        order.install_step(PlanSystem::Rpm)
     }
 }

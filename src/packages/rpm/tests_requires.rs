@@ -56,7 +56,7 @@ fn the_requirements_of_a_checked_file_are_read_as_the_person() {
         .map(Capability::as_str)
         .collect();
     assert_eq!(names, ["fs-module-x", "/bin/sh", "fs-lib-y"]);
-    assert!(bench.as_root().is_empty() && bench.clean());
+    assert!(bench.clean());
 }
 
 #[test]
@@ -122,5 +122,5 @@ fn what_a_checked_file_provides_and_what_is_installed_provides_is_read_with_its_
         there,
         [plain("freesynergy-form-source = 2"), plain("fs-starter")]
     );
-    assert!(bench.as_root().is_empty() && bench.clean());
+    assert!(bench.clean());
 }

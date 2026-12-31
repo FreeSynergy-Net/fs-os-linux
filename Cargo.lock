@@ -83,10 +83,14 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fs-core-code"
 version = "0.4.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "628189526e8adb6be1f9bb05376d7df9224056e7ac1c6e70ba7dc2a04533f9cd"
 
 [[package]]
 name = "fs-core-os"
-version = "0.1.0"
+version = "0.2.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "50a42cb8be44d68e21d3d5e3bf0b530f8d4bcc4462548e6840a6d402c3b072f8"
 dependencies = [
  "fs-core-time",
  "fs-core-value",
@@ -99,10 +103,14 @@ dependencies = [
 [[package]]
 name = "fs-core-time"
 version = "0.4.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "7030449c278153e20515d7ee951f1f34d137c3f8b97ecebd810115bd0dd7af81"
 
 [[package]]
 name = "fs-core-value"
 version = "0.4.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "39139c3e8374d5a78a9c21ffea698f6005015eec60e91fa5fbbc01587477047d"
 dependencies = [
  "fs-core-code",
  "iri-string",
@@ -112,7 +120,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-system-program"
 version = "0.1.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "9d5685fd9bd25896c0659919085e8cec923bfcbe8e4c7365db807571e35a2ebf"
 dependencies = [
  "tempfile",

@@ -1,8 +1,6 @@
 //! Pattern: Test Double - the answers of `package.origin` on this object against pretended answers of `rpm`: a v4 key id, a v6
 //! fingerprint, several signatures, instances that disagree, text that does not parse, a failing program, and the rows K13 of the kit.
-use std::sync::Arc;
 
-use fs_core_os::RootNode;
 use fs_core_os::kit::check_package_origin;
 use fs_core_os::{Fingerprint, KeyId, Origin, PackageSystem, SignatureClaim};
 use fs_core_value::CheckedName as _;
@@ -149,7 +147,7 @@ fn what_cannot_be_read_is_unknown() {
         says(&bench, own(new), None);
         assert_eq!(ask(&bench, "tasks"), Origin::Unknown, "{new:?}");
     }
-    assert!(bench.as_root().is_empty() && bench.clean());
+    assert!(bench.clean());
 }
 
 #[test]
@@ -216,11 +214,7 @@ fn the_rows_of_the_kit_hold() {
         repo: None,
     };
     let fake = Fake::new(|_, _| Err(NotStarted("not there".into())));
-    let unaskable = Rpm::with_commander(
-        std::path::Path::new("unused"),
-        Arc::new(RootNode),
-        Box::new(fake),
-    );
+    let unaskable = Rpm::with_commander(std::path::Path::new("unused"), Box::new(fake));
     let rows = check_package_origin(
         bench.rpm(),
         (&keyed, &recorded),
@@ -251,5 +245,4 @@ fn the_listing_path_starts_no_dnf_for_the_repository_hint() {
         .unwrap();
     assert_eq!(rpm.program, "/usr/bin/rpm");
     assert_eq!(rpm.args[rpm.args.len() - 2..], ["--", "tasks"]);
-    assert_eq!(bench.as_root().len(), 0);
 }

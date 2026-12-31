@@ -1,11 +1,9 @@
 //! A `deb` file that waits in the private folder.
 //!
-//! Pattern: RAII guard - dropping a [`Waiting`] removes the file (`PrivateFile`). It reads what the file holds with `dpkg-deb` and hands
-//! it to `apt-get` as the one elevated command.
+//! Pattern: RAII guard - dropping a [`Waiting`] removes the file (`PrivateFile`). It reads what the file holds with `dpkg-deb`; its
+//! install step is refused in the first tag (a deb step is not in the plan grammar).
 
-use std::ffi::OsStr;
-
-use fs_core_os::{OsRefusal as Refusal, Prepared, RootRun};
+use fs_core_os::{Order, OsRefusal as Refusal, PlanStep, Prepared};
 use fs_core_value::{CheckedName as _, PackageName, Version};
 use fs_lib_system_program::{Ended, PrivateFile};
 
@@ -54,12 +52,8 @@ impl Prepared for Waiting<'_> {
         Ok((name, Version::parse(read::upstream(version)).ok()))
     }
 
-    /// `apt-get` treats an argument that contains a `/` as a file; the private file has an absolute path and stands after `--`.
-    fn install(&self, root: RootRun<'_>) -> Result<(), Refusal> {
-        self.of.install_files(&[self.file.path()], root)
-    }
-
-    fn operand(&self) -> Option<&OsStr> {
-        Some(self.file.path().as_os_str())
+    /// A deb step is not in the plan grammar of the first tag: refused, never built.
+    fn install(&self, _order: &Order<'_>) -> Result<PlanStep, Refusal> {
+        Err(crate::packages::deb::object::not_in_the_plan())
     }
 }

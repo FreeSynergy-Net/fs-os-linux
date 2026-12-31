@@ -33,6 +33,9 @@ mod tests_person;
 mod tests_rpm_header;
 #[cfg(test)]
 mod tests_run;
+#[cfg(test)]
+mod tests_tool;
+mod tool_proof;
 
 pub use argv::{DNF5, RPM, command_for, installs_command};
 pub use checks::check_plan;
@@ -46,5 +49,6 @@ pub use rpm_header::{
     HeaderError, MAX_INDEX_ENTRIES, MAX_STORE_BYTES, RpmIdentity, identity_of_file, read_identity,
 };
 pub use run::{Places, ProcessRunner, Runner, run_plan};
+pub use tool_proof::{ProvenRunner, prove_root_tool};
 
 pub use reason::{Reason, Refused};

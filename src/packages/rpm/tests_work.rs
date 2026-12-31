@@ -2,9 +2,7 @@
 //! the kit on this object (a lock is read, never guessed; a prepared file leaves nothing behind).
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
-use fs_core_os::RootNode;
 use fs_core_os::kit::{FakePackageSystem, check_package_work, check_prepared_drop};
 use fs_core_os::{PackageSystem, PackageSystemName, PackageWork};
 use fs_core_value::CheckedName as _;
@@ -18,8 +16,7 @@ use crate::packages::rpm::work::written;
 /// An object that reads `locks` for the lock files `files`.
 fn reading(locks: &Path, files: Vec<PathBuf>) -> Rpm {
     let fake = Fake::new(|_, _| unreachable!("looking at a lock starts no program"));
-    Rpm::with_commander(Path::new("unused"), Arc::new(RootNode), Box::new(fake))
-        .locking(locks, files)
+    Rpm::with_commander(Path::new("unused"), Box::new(fake)).locking(locks, files)
 }
 
 /// A folder with a lock file and a list of locks that says `held` of it (`true`: a process holds it).

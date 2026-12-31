@@ -1,5 +1,5 @@
 //! Pattern: Test Double - no package name and no path is ever read as an option: a name that looks like one (`-qa`) is refused by
-//! its type, and a crafted name or path that passes the type comes after `--` in EVERY call of `rpm`, `dnf` and `rpmkeys`.
+//! its type, and a crafted name or path that passes the type comes after `--` in EVERY call of `rpm` and `rpmkeys`.
 use std::path::Path;
 
 use fs_core_os::{PackageSystem, RepoId};
@@ -64,18 +64,13 @@ fn a_crafted_path_comes_after_the_end_of_options() {
 }
 
 #[test]
-fn the_files_of_a_question_and_of_dnf_come_after_the_end_of_options() {
+fn the_files_of_a_question_come_after_the_end_of_options() {
     let bench = Bench::new();
     let bytes = staged("tasks|1.0.0");
     let _ = bench.rpm().requirements_of(&bytes);
     let _ = bench.rpm().provides_of(&bytes);
     let tasks = PackageName::parse("tasks").expect("a name");
-    assert!(
-        bench
-            .native
-            .place(&order(&tasks, &bytes), &*bench.root)
-            .is_ok()
-    );
+    assert!(bench.native.place(&order(&tasks, &bytes)).is_ok());
     let asked: Vec<_> = bench
         .calls()
         .into_iter()
@@ -86,41 +81,23 @@ fn the_files_of_a_question_and_of_dnf_come_after_the_end_of_options() {
         let last = call.args.last().expect("a file");
         behind_the_end_of_options(&call.args, last);
     }
-    let runs = bench.as_root();
-    assert_eq!(runs.len(), 1);
-    let last = runs[0].args.last().expect("a file");
-    behind_the_end_of_options(&runs[0].args, last);
 }
 
 #[test]
-fn a_crafted_name_comes_after_the_end_of_options_when_dnf_removes_it() {
+fn a_crafted_name_is_a_typed_field_of_the_remove_step_never_a_word() {
     let bench = Bench::new();
     let crafted = PackageName::parse(CRAFTED).expect("the type takes it");
     bench.set(|s| {
         s.installed.insert(CRAFTED.into(), "1.0.0".into());
     });
-    assert!(bench.native.remove(&crafted, &*bench.root).is_ok());
-    let runs = bench.as_root();
-    assert_eq!(runs.len(), 1);
-    behind_the_end_of_options(&runs[0].args, CRAFTED);
-}
-
-#[test]
-fn a_private_folder_behind_a_link_never_reaches_dnf() {
-    // the folder itself is no link (the private file refuses that), but a level above it is: the file is not its own real path
-    let tmp = tempfile::tempdir().expect("a folder");
-    std::fs::create_dir(tmp.path().join("real")).expect("a folder");
-    std::os::unix::fs::symlink(tmp.path().join("real"), tmp.path().join("link")).expect("a link");
-    let behind = tmp.path().join("link").join("files");
-    let bench = Bench::built(|rpm| rpm.in_folder(&behind));
-    let bytes = staged("tasks|1.0.0");
-    let tasks = PackageName::parse("tasks").expect("a name");
-    let refused = bench
-        .native
-        .place(&order(&tasks, &bytes), &*bench.root)
-        .unwrap_err();
-    assert_eq!(refused.kind(), fs_core_os::OsRefusalKind::Forbidden);
-    assert!(bench.as_root().is_empty());
+    let step = bench.native.remove(&crafted).expect("a step");
+    assert_eq!(
+        step,
+        fs_core_os::PlanStep::Remove {
+            system: fs_core_os::PlanSystem::Rpm,
+            name: crafted
+        }
+    );
 }
 
 #[test]

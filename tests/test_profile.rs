@@ -12,7 +12,8 @@ fn the_profile_asked_for_is_the_profile_compiled() {
     }
 }
 
-/// The root-owner floor of the repo-file read is not opened by a Cargo feature any more: a release tree has no `fake` feature to unify.
+/// The root-owner floor of the repo-file read is not opened by a Cargo feature: the feature `fake` may exist only EMPTY (so `fs-os-linux/fake`
+/// stays a valid name for the doors gate); one that pulls anything would unify across a release tree.
 #[test]
 fn no_cargo_feature_opens_the_root_floor() {
     let manifest = include_str!("../Cargo.toml");
@@ -21,10 +22,13 @@ fn no_cargo_feature_opens_the_root_floor() {
         .nth(1)
         .and_then(|rest| rest.split("\n[").next())
         .expect("a features table");
+    let fakes: Vec<&str> = features
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| line.starts_with("fake"))
+        .collect();
     assert!(
-        !features
-            .lines()
-            .any(|line| line.trim_start().starts_with("fake")),
-        "a Cargo feature `fake` would lower the root-owner floor in every tree that names it"
+        fakes.iter().all(|line| line.replace(' ', "") == "fake=[]"),
+        "a Cargo feature `fake` may only be the empty `fake = []`, it would lower the root-owner floor in every tree that names it: {fakes:?}"
     );
 }

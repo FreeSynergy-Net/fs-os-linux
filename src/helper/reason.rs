@@ -32,6 +32,8 @@ pub enum Reason {
     NotOurs,
     /// The folder for the copy has less room than the plan's size.
     NoSpace,
+    /// The program of a command is not a root-owned regular file below root-owned folders that nobody else can write.
+    ToolNotRoot,
     /// A file operation or a start failed.
     Io,
     /// The transaction installed the packages, then writing their names to the ledger of installed names failed: the packages are installed

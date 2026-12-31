@@ -1,8 +1,6 @@
 //! Pattern: Test Double - the answers of `state` on this object, the kit row for state answers, and every answer of `rpm` that must not be
 //! read as "not installed".
-use std::sync::Arc;
 
-use fs_core_os::RootNode;
 use fs_core_os::kit::check_package_system;
 use fs_core_os::{PackageSystem, Presence};
 use fs_core_value::CheckedName as _;
@@ -18,11 +16,7 @@ type Broken = fn(&str) -> Result<Ended, NotStarted>;
 
 fn broken_rpm(answer: Broken) -> Rpm {
     let fake = Fake::new(move |_, _| answer("package tasks is not installed\n"));
-    Rpm::with_commander(
-        std::path::Path::new("unused"),
-        Arc::new(RootNode),
-        Box::new(fake),
-    )
+    Rpm::with_commander(std::path::Path::new("unused"), Box::new(fake))
 }
 
 #[test]
@@ -39,7 +33,7 @@ fn the_row_of_the_contract_holds() {
         &broken_rpm(|_| Err(NotStarted("/usr/bin/rpm: not there".into()))),
     );
     assert_eq!(rows, [] as [&str; 0]);
-    assert!(bench.as_root().is_empty() && bench.clean());
+    assert!(bench.clean());
 }
 
 #[test]
@@ -116,7 +110,6 @@ fn the_system_says_what_is_installed_and_whose_a_file_is() {
     says(1, "");
     assert_eq!(bench.rpm().installed_version(&name()), None);
     assert_eq!(bench.rpm().owner_of(Path::new("/usr/bin/tasks")), None);
-    assert_eq!(bench.as_root().len(), 0);
 }
 
 #[test]

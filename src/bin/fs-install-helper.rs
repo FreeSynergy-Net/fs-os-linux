@@ -12,14 +12,15 @@
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod linux {
     use std::ffi::OsString;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::process::ExitCode;
     use std::time::Duration;
 
     use fs_core_os::PlanId;
     use fs_core_time::{BootId, Ticks};
     use fs_os_linux::helper::{
-        FolderPlanLoader, Places, ProcessRunner, Reason, Verify, enter, person_from_env,
+        FolderPlanLoader, Places, ProcessRunner, ProvenRunner, Reason, Verify, enter,
+        person_from_env,
     };
 
     /// The folders of the helper: root-owned, mode 0700, made by the package of the helper (not by this program).
@@ -83,7 +84,7 @@ mod linux {
             &boot,
             now,
             &places,
-            &ProcessRunner::new(STEP_LIMIT),
+            &ProvenRunner::new(ProcessRunner::new(STEP_LIMIT), Path::new("/"), 0),
         )
     }
 
