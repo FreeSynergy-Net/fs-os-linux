@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5): the first release of this repo on the registry; the README is rewritten to name the features (`rpm`, `deb`, `sources`, `running`, `helper`) and the install helper as they are.
 - Changed (AI-written, Claude Sonnet 5.5; security class): the helper reads the name of a package from the header of its own COPY with `helper::rpm_header` (a small bounded reader in this crate: lead, signature header, main header; tags NAME, VERSION, RELEASE, ARCH as STRING only; at most 4096 index entries, 16 MiB store, every length checked, typed `HeaderError`, no panic) instead of `rpm -qp --qf %{NAME}`, so the root helper no longer lets the package tool parse the header before the signature check. Removed: `name_query_command` and `Runner::query` (nothing uses them). Rows: `tests_rpm_header.rs`. Cards: version, arch and key id of the header (IH-4).
 - Changed (AI-written, Claude Sonnet 5.5): a failed write of the ledger of installed names after the transaction is `Reason::InstalledButNotRecorded`, and the helper prints "installed but not recorded" on its one result line instead of "refused".
 - Fixed (AI-written, Claude Sonnet 5.5; security class): `ProcessRunner::query` has a deadline (the step limit) and reads at most one byte more than the bound, then drops the pipe so a command that keeps writing ends by a broken pipe; a command that runs too long is killed and the reader joined. Rows with `printf`, `yes`, `false` and `sleep`.

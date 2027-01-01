@@ -1,7 +1,17 @@
 # fs-os-linux
 
-The Linux family of the FreeSynergy operating-system object: the POSIX defaults behind the shared traits of `fs-kernel-os` (the leaf and root of the OS tree). Behind `cfg(target_os = "linux" | "android")`; empty elsewhere (macOS comes as `fs-os-mac`, Windows as `fs-os-windows`).
+The Linux family of the FreeSynergy operating-system object, on the OS contract `fs-core-os`: the package systems `rpm` and `deb`, the package sources, the process query and the install helper (the only code that runs as root). Behind `cfg(any(target_os = "linux", target_os = "android"))`; empty elsewhere (Windows is `fs-os-windows`). The Unix socket, the places, the node and the family picker live in `fs-os-unix-peer`.
 
-One repo per OS, one crate per OS repo, named after the OS object. Module `link` (feature `link`, additive, off by default): the Unix socket as a `Way` of `fs_kernel_os::link` (listen, accept, connect), the lock file, the private folder, instances over `/proc` and a pidfd, the stop signal. The identity readers (`SO_PEERCRED`) stay in `fs_kernel_os::link`, where the `Caller` is sealed: this crate hands over a stream, never a fact. Module `packages::rpm` (feature `rpm`, additive, off by default): the package system `rpm` (rpm plus dnf) as a `fs_kernel_os::PackageSystem`; `dnf` is elevated only as a proved tool of the system with typed arguments, and every package name and path comes after `--`. Supported: dnf5 only (RHEL/Rocky 9 and Fedora before dnf5 are refused; `dnf-3` gets its own row later). Reading and writing the `.rpm` file itself is the format crate `fs-format-rpm`. Later Linux code (the package system deb, safe_open) comes as modules of this crate.
+Working version, only lightly tested, may change (pre-V1).
+
+One repo per OS, one crate per OS repo. Every part is an additive feature, off by default:
+
+1. `rpm`: the package system `rpm` (rpm reads and typed install and remove steps; the kind starts nothing as root). Supported: dnf5 only.
+2. `deb`: the package system `deb` (dpkg reads; a write step is refused in the first tag).
+3. `sources`: the package sources of the system, read only (the dnf repo files).
+4. `running`: the process query (does a process of the person run a file of a package), read from `/proc`.
+5. `helper`: the root-side code of an elevation from a typed plan of `fs-core-os` (the plan check, a root-owned ledger of used nonces, the copy of the staged file, one package transaction per plan). The program `fs-install-helper` is its composition root; it takes a plan id and nothing else.
+
+The helper does only what a signed plan names: no weak dependencies, no repository, every package name and path after `--`, the name of a package read from the header of its own copy, a remove only of a package that a plan of the helper installed.
 
 AI participation: written with Claude (Sonnet 5.5) in the FreeSynergy sessions; every change is reviewed.
